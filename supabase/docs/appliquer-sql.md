@@ -17,13 +17,25 @@ Les scripts sont idempotents (`if not exists` / `drop policy if exists`) : relan
 Dashboard → **Project Settings** → **API** → **Exposed schemas**  
 Ajouter : `planner`, `defi` (en plus de `public`).
 
-Sans cette étape, le client JS ne peut pas lire `supabase.schema('defi').from(...)`.
+Sans cette étape, le client JS ne peut pas lire `supabase.schema('defi'|'planner').from(...)`.
 
 ## Auth / RLS
 
 - L’app n’utilise **jamais** la clé `service_role` (seule la clé **publishable** / anon dans `.env`).
 - Les policies imposent `user_id = auth.uid()` (ou `profiles.id = auth.uid()`).
 - Un trigger crée `public.profiles` à l’inscription.
+
+## Correspondance Planner ↔ tables
+
+| Stockage local | Table Supabase |
+|---|---|
+| `infinity-planner-v1` → `years[Y]` + profil | `planner.years` (`year` + `payload`) |
+| `months['YYYY-MM']` | `planner.months` (`month` 1–12 + `payload`) |
+| `weeks['YYYY-MM-DD']` (lundi) | `planner.weeks` (`week_key` + `payload`) |
+| `days['YYYY-MM-DD']` | `planner.days` (`day` + `payload`) |
+| IndexedDB `infinity-images` | Storage (à venir) |
+
+Aujourd’hui le module Planner lit/écrit **localStorage / IndexedDB** en premier. Sync : `apps/web/src/modules/planner/lib/supabaseSync.ts`.
 
 ## Correspondance Défi ↔ tables
 

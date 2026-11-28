@@ -13,8 +13,15 @@ Guide court pour agents et contributeurs sur **ce monorepo uniquement**.
 - UI en **français** (labels, README, messages utilisateur)
 - Secrets : uniquement dans `.env` local ou GitHub Secrets / Vars — jamais committer de clés
 - Front : clé **publishable** seulement (`VITE_SUPABASE_*`) ; **jamais** `service_role` dans `apps/web`
-- Modules : `apps/web/src/modules/defi/` (Selah porté) ; Planner encore placeholder
+- Modules : `apps/web/src/modules/planner/` (Infinity porté) ; `apps/web/src/modules/defi/` (Selah porté)
 - Migrations : fichiers SQL horodatés sous `supabase/migrations/` — doc collage SQL Editor dans `supabase/docs/appliquer-sql.md`
+
+## Module Planner
+
+- Source de vérité locale : `localStorage` clé `infinity-planner-v1` + IndexedDB `infinity-images` (vision board)
+- UI : boot vanilla scopé (`modules/planner/legacy/boot.js`) monté par `PlannerApp.tsx` — parity avec l’app standalone
+- Tables cibles : `planner.years`, `planner.months`, `planner.weeks`, `planner.days`
+- Sync cloud : stubs dans `modules/planner/lib/supabaseSync.ts` (après Auth)
 
 ## Module Défi
 
