@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../../lib/auth'
 import { Confetti } from './components/Confetti'
 import {
   APP_NAME,
@@ -9,7 +10,12 @@ import {
   SEUIL_REUSSITE,
 } from './constants'
 import { addDays, formatCourt, formatDateFR, parseISO } from './dates'
-import { getDefiSyncStatus } from './lib/supabaseSync'
+import {
+  getDefiSyncStatus,
+  scheduleDefiPush,
+  syncDefiOnAuth,
+  watchDefiLocalChanges,
+} from './lib/supabaseSync'
 import {
   loadConfig,
   loadData,
@@ -41,6 +47,7 @@ const NAV: { id: Vue; label: string }[] = [
 ]
 
 export function DefiApp() {
+  const { user, status: authStatus } = useAuth()
   const [config, setConfig] = useState<DefiConfig | null>(null)
   const [data, setData] = useState<DefiData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -52,7 +59,7 @@ export function DefiApp() {
   const [partage, setPartage] = useState<string | null>(null)
   const [copie, setCopie] = useState(false)
   const [preset] = useState(() => lireLienPreset())
-  const syncStatus = getDefiSyncStatus()
+  const syncStatus = getDefiSyncStatus(authStatus === 'authenticated')
 
   useEffect(() => {
     const c = loadConfig()
@@ -60,6 +67,22 @@ export function DefiApp() {
     setData(loadData())
     setLoading(false)
   }, [])
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || !user?.id) return
+    let cancelled = false
+    void syncDefiOnAuth(user.id).then((res) => {
+      if (cancelled || !res.ok || !res.pulled) return
+      const c = loadConfig()
+      if (c) setConfig(c)
+      setData(loadData())
+    })
+    const stop = watchDefiLocalChanges(user.id)
+    return () => {
+      cancelled = true
+      stop()
+    }
+  }, [authStatus, user?.id])
 
   const volets = config?.volets || []
   const hebdo = config?.hebdo || []
@@ -119,12 +142,14 @@ export function DefiApp() {
     setData(next)
     setSaving(true)
     persistData(next)
+    scheduleDefiPush(user?.id)
     setTimeout(() => setSaving(false), 250)
   }
 
   const saveConfig = (next: DefiConfig) => {
     setConfig(next)
     persistConfig(next)
+    scheduleDefiPush(user?.id)
     setReglages(false)
   }
 
@@ -554,10 +579,12 @@ export function DefiApp() {
         <p style={S.syncHint}>
           Stockage : appareil
           {syncStatus === 'ready'
-            ? ' · Supabase prêt (sync après Auth)'
-            : syncStatus === 'unavailable'
-              ? ' · Supabase non configuré'
-              : ''}
+            ? ' · sync cloud active'
+            : syncStatus === 'local-only'
+              ? ' · connecte-toi dans Réglages pour sync'
+              : syncStatus === 'unavailable'
+                ? ' · Supabase non configuré'
+                : ''}
         </p>
 
         <footer style={S.footer}>

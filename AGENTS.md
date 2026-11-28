@@ -16,18 +16,24 @@ Guide court pour agents et contributeurs sur **ce monorepo uniquement**.
 - Modules : `apps/web/src/modules/planner/` (Infinity porté) ; `apps/web/src/modules/defi/` (Selah porté)
 - Migrations : fichiers SQL horodatés sous `supabase/migrations/` — doc collage SQL Editor dans `supabase/docs/appliquer-sql.md`
 
+## Auth
+
+- UI e-mail : `/reglages` + lien compte dans le shell (`lib/auth.tsx` + `AuthProvider`)
+- Env : `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` uniquement
+- Redirect confirm / reset : `{origin}{BASE_URL}reglages` — configurer Site URL + Redirect URLs dans Supabase (voir `supabase/docs/appliquer-sql.md`)
+
 ## Module Planner
 
 - Source de vérité locale : `localStorage` clé `infinity-planner-v1` + IndexedDB `infinity-images` (vision board)
 - UI : boot vanilla scopé (`modules/planner/legacy/boot.js`) monté par `PlannerApp.tsx` — parity avec l’app standalone
 - Tables cibles : `planner.years`, `planner.months`, `planner.weeks`, `planner.days`
-- Sync cloud : stubs dans `modules/planner/lib/supabaseSync.ts` (après Auth)
+- Sync cloud : `modules/planner/lib/supabaseSync.ts` — local d’abord ; push si session ; pull au login si local vide
 
 ## Module Défi
 
-- Source de vérité locale : `localStorage` (clés Selah)
+- Source de vérité locale : `localStorage` (clés Selah + `selah-infinity-cloud-id`)
 - Tables cibles : `defi.configs`, `defi.daily_scores`, `defi.weekly_scores`, `defi.progress`
-- Sync cloud : stubs dans `modules/defi/lib/supabaseSync.ts` (après Auth)
+- Sync cloud : `modules/defi/lib/supabaseSync.ts` — local d’abord ; push après sauvegarde si session
 
 ## Commandes utiles
 
