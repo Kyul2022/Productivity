@@ -14,10 +14,12 @@ Repo : [Kyul2022/Productivity](https://github.com/Kyul2022/Productivity) (transf
 ## Structure
 
 ```
-apps/web/                 # PWA (Vite)
-supabase/migrations/      # SQL de démarrage + RLS stubs
-.env.example              # variables documentées (sans secrets)
-AGENTS.md                 # repères pour agents / contributeurs
+apps/web/                      # PWA (Vite)
+  src/modules/defi/            # Port Selah (localStorage → schema defi)
+supabase/migrations/           # SQL + RLS
+supabase/docs/appliquer-sql.md # Coller le SQL dans le SQL Editor
+.env.example                   # variables documentées (sans secrets)
+AGENTS.md                      # repères pour agents / contributeurs
 ```
 
 Les repos de référence `infinity-planner` et `selah-infinity-challenge` restent séparés ; on y lit seulement, on n’y commit pas.
@@ -48,11 +50,27 @@ npm run preview
 | `VITE_SUPABASE_URL` | URL du projet Supabase |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Clé publishable (navigateur) |
 
-`.env` est gitignored. Pour Pages, définir `vars.VITE_SUPABASE_URL` et `secrets.VITE_SUPABASE_PUBLISHABLE_KEY` dans le dépôt, puis activer **Settings → Pages → Source : GitHub Actions**.
+`.env` est gitignored. **Jamais** de clé `service_role` dans l’app.
 
-## Base de données
+Pour Pages : `vars.VITE_SUPABASE_URL` + `secrets.VITE_SUPABASE_PUBLISHABLE_KEY`, puis **Settings → Pages → Source : GitHub Actions**.
 
-Appliquer `supabase/migrations/20261128100000_init.sql` (CLI Supabase ou SQL Editor) pour créer les schémas `planner` / `defi`, `public.profiles` et les policies RLS de base.
+## Base de données (SQL Editor si pas de CLI)
+
+1. Ouvrir le projet Supabase → **SQL** → **New query**
+2. Coller puis **Run**, dans l’ordre :
+   - `supabase/migrations/20261128100000_init.sql`
+   - `supabase/migrations/20261128200000_complete_schemas.sql`
+3. **Project Settings → API → Exposed schemas** : ajouter `planner` et `defi`
+
+Détails : [`supabase/docs/appliquer-sql.md`](supabase/docs/appliquer-sql.md).
+
+## Module Défi
+
+Port de [Selah Infinity Challenge](https://github.com/mireillembonda-coder/selah-infinity-challenge) :
+
+- UI FR (accueil, suivi, calendrier, récompenses, réglages, partage WhatsApp)
+- Persistance **localStorage** (`selah-infinity-config` / `selah-infinity-data`) — compatible avec l’app standalone
+- Chemin sync documenté vers `defi.configs`, `defi.daily_scores`, `defi.weekly_scores`, `defi.progress` (`apps/web/src/modules/defi/lib/supabaseSync.ts`)
 
 ## Licence / ownership
 
