@@ -65,4 +65,4 @@ Grants : `usage` sur schémas `planner`/`defi` pour `anon` + `authenticated` ; D
 | `selah-infinity-data.weeks` | `defi.weekly_scores` (`week_key` S1… + `payload`) |
 | jalons | `defi.progress.payload` |
 
-**Ordre runtime :** **localStorage** d’abord ; sync cloud si connecté (`apps/web/src/modules/defi/lib/supabaseSync.ts`). UI compte : `/reglages`.
+**Ordre runtime :** **localStorage** d’abord ; sync cloud si connecté (`apps/web/src/modules/defi/lib/supabaseSync.ts`). UI compte : `/compte` (pas `/reglages`).

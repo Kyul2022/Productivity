@@ -19,14 +19,14 @@ export function AppShell() {
           <span className="brand-name">Productivité</span>
         </div>
         {status === 'authenticated' && email ? (
-          <NavLink to="/reglages" className="shell-account" title={email}>
+          <NavLink to="/compte" className="shell-account" title={email}>
             {email}
           </NavLink>
-        ) : status === 'anonymous' ? (
-          <NavLink to="/reglages" className="shell-account is-guest">
-            Connexion
+        ) : status === 'loading' ? null : (
+          <NavLink to="/compte" className="shell-account is-guest">
+            Compte
           </NavLink>
-        ) : null}
+        )}
       </header>
 
       <main className="shell-main">
