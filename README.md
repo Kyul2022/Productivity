@@ -64,9 +64,10 @@ Pour Pages : `vars.VITE_SUPABASE_URL` + `secrets.VITE_SUPABASE_PUBLISHABLE_KEY`,
 3. **Project Settings → API → Exposed schemas** : ajouter `planner` et `defi`
 4. **Authentication → Email** + **URL Configuration** (Site URL / Redirect URLs) — voir [`supabase/docs/appliquer-sql.md`](supabase/docs/appliquer-sql.md)
 
-## Compte (Réglages)
+## Compte
 
-- Connexion / inscription / reset mot de passe par **e-mail** dans **Réglages** (lien « Connexion » dans le header)
+- Connexion / inscription / reset mot de passe / déconnexion sur **`/compte`** (lien « Compte » dans le header)
+- **Réglages** (`/reglages`) : préférences app seulement — pas d’auth, pas d’URL/clés techniques en UI
 - Sans compte : tout reste en localStorage
 - Avec compte : sync vers `planner.*` et `defi.*` (RLS `user_id = auth.uid()`)
 

@@ -18,9 +18,10 @@ Guide court pour agents et contributeurs sur **ce monorepo uniquement**.
 
 ## Auth
 
-- UI e-mail : `/reglages` + lien compte dans le shell (`lib/auth.tsx` + `AuthProvider`)
-- Env : `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` uniquement
-- Redirect confirm / reset : `{origin}{BASE_URL}reglages` — configurer Site URL + Redirect URLs dans Supabase (voir `supabase/docs/appliquer-sql.md`)
+- UI e-mail : `/compte` + lien Compte dans le shell (`lib/auth.tsx` + `AuthProvider`)
+- `/reglages` = préférences app seulement (pas de connexion / pas d’URL Supabase en UI)
+- Env : `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` uniquement — **ne jamais afficher** URL/clés/debug à l’utilisateur
+- Redirect confirm / reset : `{origin}{BASE_URL}compte` — configurer Site URL + Redirect URLs dans Supabase (voir `supabase/docs/appliquer-sql.md`)
 
 ## Module Planner
 
@@ -46,7 +47,7 @@ npm run lint
 
 ## Navigation cible
 
-`/` Accueil · `/planner` Planner · `/defi` Défi · `/reglages` Réglages
+`/` Accueil · `/planner` Planner · `/defi` Défi · `/compte` Compte · `/reglages` Réglages
 
 ## Déploiement
 

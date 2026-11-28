@@ -35,7 +35,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 function authRedirectTo(): string {
   const base = import.meta.env.BASE_URL || '/'
-  const path = `${base}reglages`.replace(/\/{2,}/g, '/')
+  const path = `${base}compte`.replace(/\/{2,}/g, '/')
   return `${window.location.origin}${path}`
 }
 
@@ -67,15 +67,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const unavailableMsg =
+    'La synchronisation n’est pas disponible pour le moment.'
+
   const signIn = useCallback(async (email: string, password: string) => {
-    if (!supabase) return { error: 'Supabase non configuré' }
+    if (!supabase) return { error: unavailableMsg }
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return error ? { error: error.message } : {}
   }, [])
 
   const signUp = useCallback(
     async (email: string, password: string, displayName?: string) => {
-      if (!supabase) return { error: 'Supabase non configuré' }
+      if (!supabase) return { error: unavailableMsg }
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -92,13 +95,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
-    if (!supabase) return { error: 'Supabase non configuré' }
+    if (!supabase) return { error: unavailableMsg }
     const { error } = await supabase.auth.signOut()
     return error ? { error: error.message } : {}
   }, [])
 
   const resetPassword = useCallback(async (email: string) => {
-    if (!supabase) return { error: 'Supabase non configuré' }
+    if (!supabase) return { error: unavailableMsg }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: authRedirectTo(),
     })

@@ -581,10 +581,8 @@ export function DefiApp() {
           {syncStatus === 'ready'
             ? ' · sync cloud active'
             : syncStatus === 'local-only'
-              ? ' · connecte-toi dans Réglages pour sync'
-              : syncStatus === 'unavailable'
-                ? ' · Supabase non configuré'
-                : ''}
+              ? ' · connecte-toi via Compte pour sync'
+              : ''}
         </p>
 
         <footer style={S.footer}>

@@ -5,7 +5,7 @@ export function Accueil() {
       <h1>Un espace pour planifier et tenir le cap.</h1>
       <p className="lede">
         Productivité réunit le Planner Infinity et le Défi Selah dans une PWA
-        unique, synchronisée avec Supabase.
+        unique, avec sync cloud optionnelle via ton compte.
       </p>
       <ul className="home-modules">
         <li>
@@ -16,7 +16,10 @@ export function Accueil() {
           <strong>Défi</strong> — Selah Infinity Challenge (suivi, séries, jalons ; localStorage).
         </li>
         <li>
-          <strong>Réglages</strong> — profil, thème, sync.
+          <strong>Compte</strong> — connexion, inscription, déconnexion et sync.
+        </li>
+        <li>
+          <strong>Réglages</strong> — préférences de l’app (thème, langue).
         </li>
       </ul>
     </section>
