@@ -62,8 +62,13 @@ Pour Pages : `vars.VITE_SUPABASE_URL` + `secrets.VITE_SUPABASE_PUBLISHABLE_KEY`,
    - `supabase/migrations/20261128100000_init.sql`
    - `supabase/migrations/20261128200000_complete_schemas.sql`
 3. **Project Settings → API → Exposed schemas** : ajouter `planner` et `defi`
+4. **Authentication → Email** + **URL Configuration** (Site URL / Redirect URLs) — voir [`supabase/docs/appliquer-sql.md`](supabase/docs/appliquer-sql.md)
 
-Détails : [`supabase/docs/appliquer-sql.md`](supabase/docs/appliquer-sql.md).
+## Compte (Réglages)
+
+- Connexion / inscription / reset mot de passe par **e-mail** dans **Réglages** (lien « Connexion » dans le header)
+- Sans compte : tout reste en localStorage
+- Avec compte : sync vers `planner.*` et `defi.*` (RLS `user_id = auth.uid()`)
 
 ## Module Planner
 
@@ -72,7 +77,7 @@ Port de [Infinity Planner](https://github.com/mireillembonda-coder/infinity-plan
 - UI FR (parcours ∞ 8 étapes, mois, semaine, jour, vision board, voix, Google Agenda / ICS)
 - Persistance **localStorage** (`infinity-planner-v1`) + **IndexedDB** (`infinity-images`) — compatible avec l’app standalone
 - Habillage rose / bleu, réglages et sauvegarde JSON inclus
-- Chemin sync documenté vers `planner.years` / `months` / `weeks` / `days` (`apps/web/src/modules/planner/lib/supabaseSync.ts`)
+- Sync cloud (si connecté) : `planner.years` / `months` / `weeks` / `days` (`apps/web/src/modules/planner/lib/supabaseSync.ts`)
 
 ## Module Défi
 
@@ -80,7 +85,7 @@ Port de [Selah Infinity Challenge](https://github.com/mireillembonda-coder/selah
 
 - UI FR (accueil, suivi, calendrier, récompenses, réglages, partage WhatsApp)
 - Persistance **localStorage** (`selah-infinity-config` / `selah-infinity-data`) — compatible avec l’app standalone
-- Chemin sync documenté vers `defi.configs`, `defi.daily_scores`, `defi.weekly_scores`, `defi.progress` (`apps/web/src/modules/defi/lib/supabaseSync.ts`)
+- Sync cloud (si connecté) : `defi.configs`, `defi.daily_scores`, `defi.weekly_scores`, `defi.progress` (`apps/web/src/modules/defi/lib/supabaseSync.ts`)
 
 ## Licence / ownership
 

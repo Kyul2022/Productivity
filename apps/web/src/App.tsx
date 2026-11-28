@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
+import { AuthProvider } from './lib/auth'
 import { Accueil } from './pages/Accueil'
 import { Defi } from './pages/Defi'
 import { Planner } from './pages/Planner'
@@ -10,16 +11,18 @@ const basename =
 
 export default function App() {
   return (
-    <BrowserRouter basename={basename}>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route index element={<Accueil />} />
-          <Route path="planner" element={<Planner />} />
-          <Route path="defi" element={<Defi />} />
-          <Route path="reglages" element={<Reglages />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter basename={basename}>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route index element={<Accueil />} />
+            <Route path="planner" element={<Planner />} />
+            <Route path="defi" element={<Defi />} />
+            <Route path="reglages" element={<Reglages />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }

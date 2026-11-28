@@ -242,7 +242,7 @@ export function SuiviView({
         <p style={S.syncHint}>
           {saving
             ? 'Enregistrement…'
-            : 'Progression enregistrée automatiquement sur cet appareil (localStorage). Sync Supabase à venir après connexion.'}
+            : 'Progression enregistrée sur cet appareil ; sync cloud si tu es connecté (Réglages).'}
         </p>
       </section>
     </>
