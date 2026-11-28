@@ -43,6 +43,9 @@ export function Accueil() {
       <h1 className="home-brand">Productivité</h1>
       <p className="lede">Tes outils pour avancer chaque jour.</p>
 
+      {/* Au-dessus de la grille : visible dans le premier viewport */}
+      <InstallApp variant="hub" />
+
       <ul className="hub-grid">
         {tiles.map((tile) => {
           const body = (
@@ -80,8 +83,6 @@ export function Accueil() {
           )
         })}
       </ul>
-
-      <InstallApp variant="hub" />
     </section>
   )
 }
