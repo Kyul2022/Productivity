@@ -32,7 +32,10 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
       - name: Préparer artifact Pages
-        run: touch apps/web/dist/.nojekyll
+        # SPA fallback: GitHub Pages serves 404.html for missing paths (deep links / refresh)
+        run: |
+          touch apps/web/dist/.nojekyll
+          cp apps/web/dist/index.html apps/web/dist/404.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
