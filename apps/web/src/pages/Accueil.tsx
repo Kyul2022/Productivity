@@ -12,7 +12,7 @@ export function Accueil() {
           <strong>Planner</strong> — parcours annuel, agenda, vision.
         </li>
         <li>
-          <strong>Défi</strong> — objectifs scorés, séries, jalons.
+          <strong>Défi</strong> — Selah Infinity Challenge (suivi, séries, jalons ; localStorage).
         </li>
         <li>
           <strong>Réglages</strong> — profil, thème, sync.

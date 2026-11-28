@@ -12,9 +12,15 @@ Guide court pour agents et contributeurs sur **ce monorepo uniquement**.
 
 - UI en **français** (labels, README, messages utilisateur)
 - Secrets : uniquement dans `.env` local ou GitHub Secrets / Vars — jamais committer de clés
-- Front : clé **publishable** seulement (`VITE_SUPABASE_*`) ; jamais `service_role` dans `apps/web`
-- Modules : pages placeholder sous `apps/web/src/pages/` ; logique métier à brancher progressivement
-- Migrations : fichiers SQL horodatés sous `supabase/migrations/`
+- Front : clé **publishable** seulement (`VITE_SUPABASE_*`) ; **jamais** `service_role` dans `apps/web`
+- Modules : `apps/web/src/modules/defi/` (Selah porté) ; Planner encore placeholder
+- Migrations : fichiers SQL horodatés sous `supabase/migrations/` — doc collage SQL Editor dans `supabase/docs/appliquer-sql.md`
+
+## Module Défi
+
+- Source de vérité locale : `localStorage` (clés Selah)
+- Tables cibles : `defi.configs`, `defi.daily_scores`, `defi.weekly_scores`, `defi.progress`
+- Sync cloud : stubs dans `modules/defi/lib/supabaseSync.ts` (après Auth)
 
 ## Commandes utiles
 
