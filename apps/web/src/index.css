@@ -252,18 +252,39 @@ code {
   max-width: 36ch;
 }
 
-/* Install strip sits under lede — tighten gap when present */
-.page--home > .lede {
+/*
+ * Accueil layout lock: hero (brand + lede + install) always above the grid.
+ * Flex + explicit order so no media query / sticky nav can reshuffle children.
+ */
+.page--home {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.home-hero {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.home-hero .lede {
   margin-bottom: 0.85rem;
 }
 
-.page--home > .lede + .install-app--hub {
+.home-hero .install-app--hub {
   margin-top: 0;
+  margin-bottom: 0;
 }
 
-.page--home > .install-app--hub + .hub-grid,
-.page--home > .lede + .hub-grid {
+.page--home > .hub-grid {
+  order: 2;
   margin-top: 1.15rem;
+  flex: 0 0 auto;
 }
 
 .home-brand {
