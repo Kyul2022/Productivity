@@ -378,6 +378,27 @@ code {
 .defi-root {
   margin: -1.5rem -1.25rem -1.75rem;
   min-height: calc(100% + 3.25rem);
+  /* Shell is color-scheme:dark; keep native form controls light on cream UI */
+  color-scheme: light;
+  color: #4a3826;
+}
+
+.defi-root input:not([type='checkbox']):not([type='radio']),
+.defi-root textarea,
+.defi-root select {
+  color: #4a3826;
+  background-color: #ffffff;
+  caret-color: #4a3826;
+}
+
+.defi-root input::placeholder,
+.defi-root textarea::placeholder {
+  color: #8a7357;
+  opacity: 1;
+}
+
+.defi-root label {
+  color: #6b5340;
 }
 
 /* Module Planner (Infinity) : surface pleine largeur + hauteur sous le shell */
