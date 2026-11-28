@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { InstallApp } from '../components/InstallApp'
 
 export function Reglages() {
   return (
@@ -12,6 +13,8 @@ export function Reglages() {
         </Link>
         .
       </p>
+
+      <InstallApp variant="settings" />
 
       <dl className="settings-list">
         <div>

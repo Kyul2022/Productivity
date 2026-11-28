@@ -1195,9 +1195,43 @@ IP.CITATION_BILAN = ['Plus vous louez et célébrez votre vie, plus il y a de ch
   });
 
   // ---------- Installation ----------
+  // Le shell capture beforeinstallprompt au boot (hub) ; ici on se branche sur
+  // window.__pwaInstall pour ne pas manquer l’événement déjà consommé.
   var installPrompt = null, installBtn = IP.$('installBtn');
-  window.addEventListener('beforeinstallprompt', function (ev) { ev.preventDefault(); installPrompt = ev; installBtn.hidden = false; });
-  installBtn.addEventListener('click', function () { if (!installPrompt) return; installPrompt.prompt(); installPrompt.userChoice.then(function () { installPrompt = null; installBtn.hidden = true; }); });
+  function syncInstallBtn() {
+    var api = window.__pwaInstall;
+    if (api && typeof api.getDeferred === 'function') {
+      installPrompt = api.getDeferred() || installPrompt;
+    }
+    installBtn.hidden = !installPrompt;
+  }
+  syncInstallBtn();
+  if (window.__pwaInstall && typeof window.__pwaInstall.subscribe === 'function') {
+    window.__pwaInstall.subscribe(syncInstallBtn);
+  }
+  window.addEventListener('beforeinstallprompt', function (ev) {
+    ev.preventDefault();
+    installPrompt = ev;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener('click', function () {
+    var api = window.__pwaInstall;
+    if (api && typeof api.prompt === 'function') {
+      api.prompt().then(function (outcome) {
+        if (outcome !== 'unavailable') {
+          installPrompt = null;
+          installBtn.hidden = true;
+        }
+      });
+      return;
+    }
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    installPrompt.userChoice.then(function () {
+      installPrompt = null;
+      installBtn.hidden = true;
+    });
+  });
   /* SW géré par vite-plugin-pwa du monorepo */
 
   var lastDay = IP.iso(IP.today());
