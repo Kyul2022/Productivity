@@ -40,10 +40,7 @@ export function Accueil() {
     <section className="page page--home">
       <p className="eyebrow">Hub</p>
       <h1 className="home-brand">Productivité</h1>
-      <p className="lede">
-        Choisis une app. Chacune s’ouvre en plein écran ; retour à l’accueil pour
-        changer.
-      </p>
+      <p className="lede">Tes outils pour avancer chaque jour.</p>
 
       <ul className="hub-grid">
         {tiles.map((tile) => {
