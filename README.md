@@ -15,6 +15,7 @@ Repo : [Kyul2022/Productivity](https://github.com/Kyul2022/Productivity) (transf
 
 ```
 apps/web/                      # PWA (Vite)
+  src/modules/planner/         # Port Infinity (localStorage + IndexedDB → schema planner)
   src/modules/defi/            # Port Selah (localStorage → schema defi)
 supabase/migrations/           # SQL + RLS
 supabase/docs/appliquer-sql.md # Coller le SQL dans le SQL Editor
@@ -63,6 +64,15 @@ Pour Pages : `vars.VITE_SUPABASE_URL` + `secrets.VITE_SUPABASE_PUBLISHABLE_KEY`,
 3. **Project Settings → API → Exposed schemas** : ajouter `planner` et `defi`
 
 Détails : [`supabase/docs/appliquer-sql.md`](supabase/docs/appliquer-sql.md).
+
+## Module Planner
+
+Port de [Infinity Planner](https://github.com/mireillembonda-coder/infinity-planner) :
+
+- UI FR (parcours ∞ 8 étapes, mois, semaine, jour, vision board, voix, Google Agenda / ICS)
+- Persistance **localStorage** (`infinity-planner-v1`) + **IndexedDB** (`infinity-images`) — compatible avec l’app standalone
+- Habillage rose / bleu, réglages et sauvegarde JSON inclus
+- Chemin sync documenté vers `planner.years` / `months` / `weeks` / `days` (`apps/web/src/modules/planner/lib/supabaseSync.ts`)
 
 ## Module Défi
 

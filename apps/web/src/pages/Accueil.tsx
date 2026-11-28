@@ -9,7 +9,8 @@ export function Accueil() {
       </p>
       <ul className="home-modules">
         <li>
-          <strong>Planner</strong> — parcours annuel, agenda, vision.
+          <strong>Planner</strong> — Infinity (parcours ∞, mois / semaine / jour ;
+          localStorage + IndexedDB).
         </li>
         <li>
           <strong>Défi</strong> — Selah Infinity Challenge (suivi, séries, jalons ; localStorage).
