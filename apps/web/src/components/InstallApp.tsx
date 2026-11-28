@@ -1,12 +1,13 @@
 import { usePwaInstall } from '../hooks/usePwaInstall'
 
 type Props = {
-  /** Compact block under hub tiles vs settings section */
+  /** Compact strip under hub lede vs settings section */
   variant?: 'hub' | 'settings'
 }
 
 export function InstallApp({ variant = 'hub' }: Props) {
   const { canPrompt, installed, iosHint, promptInstall } = usePwaInstall()
+  const isHub = variant === 'hub'
 
   if (installed) {
     if (variant === 'settings') {
@@ -28,9 +29,13 @@ export function InstallApp({ variant = 'hub' }: Props) {
         {variant === 'settings' ? (
           <p className="install-app-title">Application</p>
         ) : null}
-        <p className="install-app-text">
-          Installez Productivité pour l’ouvrir comme une app, hors du navigateur.
-        </p>
+        {isHub ? (
+          <p className="install-app-text">Ouvrir comme une app sur cet appareil.</p>
+        ) : (
+          <p className="install-app-text">
+            Installez Productivité pour l’ouvrir comme une app, hors du navigateur.
+          </p>
+        )}
         <button
           type="button"
           className="install-app-btn"
@@ -38,7 +43,7 @@ export function InstallApp({ variant = 'hub' }: Props) {
             void promptInstall()
           }}
         >
-          Installer l’application
+          {isHub ? 'Installer l’app' : 'Installer l’application'}
         </button>
       </div>
     )
@@ -51,8 +56,17 @@ export function InstallApp({ variant = 'hub' }: Props) {
           <p className="install-app-title">Application</p>
         ) : null}
         <p className="install-app-text">
-          Sur iPhone ou iPad : touchez <strong>Partager</strong>, puis{' '}
-          <strong>Sur l’écran d’accueil</strong>.
+          {isHub ? (
+            <>
+              iPhone / iPad : <strong>Partager</strong> →{' '}
+              <strong>Sur l’écran d’accueil</strong>
+            </>
+          ) : (
+            <>
+              Sur iPhone ou iPad : touchez <strong>Partager</strong>, puis{' '}
+              <strong>Sur l’écran d’accueil</strong>.
+            </>
+          )}
         </p>
       </div>
     )
