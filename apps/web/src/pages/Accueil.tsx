@@ -39,12 +39,13 @@ const tiles: HubTile[] = [
 export function Accueil() {
   return (
     <section className="page page--home">
-      <p className="eyebrow">Hub</p>
-      <h1 className="home-brand">Productivité</h1>
-      <p className="lede">Tes outils pour avancer chaque jour.</p>
-
-      {/* Au-dessus de la grille : visible dans le premier viewport */}
-      <InstallApp variant="hub" />
+      {/* Bloc figé en tête : brand + accroche + install — avant la grille */}
+      <div className="home-hero">
+        <p className="eyebrow">Hub</p>
+        <h1 className="home-brand">Productivité</h1>
+        <p className="lede">Tes outils pour avancer chaque jour.</p>
+        <InstallApp variant="hub" />
+      </div>
 
       <ul className="hub-grid">
         {tiles.map((tile) => {

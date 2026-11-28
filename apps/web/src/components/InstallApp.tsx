@@ -20,7 +20,12 @@ export function InstallApp({ variant = 'hub' }: Props) {
         </div>
       )
     }
-    return null
+    // Hub: keep a discreet confirmation so the hero slot never collapses
+    return (
+      <div className="install-app install-app--hub install-app--done">
+        <p className="install-app-text">Déjà installée sur cet appareil.</p>
+      </div>
+    )
   }
 
   if (canPrompt) {
@@ -85,5 +90,12 @@ export function InstallApp({ variant = 'hub' }: Props) {
     )
   }
 
-  return null
+  // Hub: always reserve the above-the-fold slot (PR #11 collapsed to null here)
+  return (
+    <div className="install-app install-app--hub">
+      <p className="install-app-text">
+        Menu du navigateur → <strong>Installer l’app</strong> (ou équivalent).
+      </p>
+    </div>
+  )
 }
