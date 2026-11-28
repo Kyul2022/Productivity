@@ -1,0 +1,220 @@
+:root {
+  --bg-deep: #0f1a17;
+  --bg: #142420;
+  --bg-elevated: #1a2e28;
+  --bg-panel: #203832;
+  --ink: #e8f0ec;
+  --ink-muted: #9bb5aa;
+  --accent: #7cb89a;
+  --accent-soft: rgba(124, 184, 154, 0.18);
+  --line: rgba(232, 240, 236, 0.1);
+  --radius: 12px;
+  --font-display: 'Fraunces', 'Georgia', serif;
+  --font-body: 'Outfit', 'Segoe UI', sans-serif;
+  --nav-h: 4.25rem;
+  --header-h: 3.5rem;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink);
+  background:
+    radial-gradient(120% 80% at 10% -10%, rgba(124, 184, 154, 0.16), transparent 55%),
+    radial-gradient(90% 60% at 100% 0%, rgba(70, 120, 100, 0.2), transparent 50%),
+    linear-gradient(165deg, var(--bg-deep), var(--bg) 45%, #101c19);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+code {
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.shell {
+  min-height: 100%;
+  display: grid;
+  grid-template-rows: var(--header-h) 1fr var(--nav-h);
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+.shell-header {
+  display: flex;
+  align-items: center;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  background: rgba(15, 26, 23, 0.55);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.brand-mark {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 0.4rem;
+  background:
+    radial-gradient(circle at 50% 32%, var(--ink) 0 18%, transparent 19%),
+    linear-gradient(180deg, transparent 48%, var(--accent) 48% 58%, transparent 58%),
+    var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+}
+
+.shell-main {
+  padding: 1.5rem 1.25rem 1.75rem;
+  overflow: auto;
+}
+
+.shell-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: stretch;
+  border-top: 1px solid var(--line);
+  background: rgba(15, 26, 23, 0.72);
+  backdrop-filter: blur(10px);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.nav-link {
+  display: grid;
+  place-items: center;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.nav-link:hover {
+  color: var(--ink);
+}
+
+.nav-link.is-active {
+  color: var(--accent);
+  background: linear-gradient(180deg, transparent, var(--accent-soft));
+}
+
+.page h1 {
+  margin: 0.2rem 0 0.75rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.7rem, 5vw, 2.15rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.lede {
+  margin: 0 0 1.5rem;
+  color: var(--ink-muted);
+  max-width: 36ch;
+}
+
+.home-modules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.home-modules li {
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+}
+
+.home-modules strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.placeholder-panel {
+  padding: 1.25rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px dashed rgba(124, 184, 154, 0.45);
+  background: var(--accent-soft);
+  color: var(--ink-muted);
+}
+
+.placeholder-panel p {
+  margin: 0;
+}
+
+.settings-list {
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.settings-list > div {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+}
+
+.settings-list dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.25rem;
+}
+
+.settings-list dd {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+@media (min-width: 720px) {
+  .shell {
+    max-width: 48rem;
+    border-inline: 1px solid var(--line);
+    min-height: 100dvh;
+  }
+}
