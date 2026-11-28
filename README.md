@@ -7,7 +7,7 @@ Repo : [Kyul2022/Productivity](https://github.com/Kyul2022/Productivity) (transf
 ## Stack
 
 - **Front :** Vite + React + TypeScript + `vite-plugin-pwa`
-- **Routing :** Accueil · Planner · Défi · Réglages
+- **Routing :** hub Accueil (grille d’apps) · modules plein écran Planner / Défi · Compte · Réglages
 - **Backend :** un projet Supabase (`planner` + `defi` + `public.profiles`)
 - **Déploiement :** GitHub Actions → GitHub Pages (workflow `.github/workflows/deploy.yml`)
 
@@ -70,6 +70,12 @@ Pour Pages : `vars.VITE_SUPABASE_URL` + `secrets.VITE_SUPABASE_PUBLISHABLE_KEY`,
 - **Réglages** (`/reglages`) : préférences app seulement — pas d’auth, pas d’URL/clés techniques en UI
 - Sans compte : tout reste en localStorage
 - Avec compte : sync vers `planner.*` et `defi.*` (RLS `user_id = auth.uid()`)
+
+## Shell (hub Maxit)
+
+- L’accueil liste les sous-apps ; ouvrir Planner ou Défi les affiche en plein écran (sans bas de nav shell)
+- « ← Accueil » ou le retour navigateur ramène au hub
+- Compte / Réglages restent accessibles depuis le hub (pas de navbar imbriquée)
 
 ## Module Planner
 

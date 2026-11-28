@@ -47,7 +47,12 @@ npm run lint
 
 ## Navigation cible
 
-`/` Accueil · `/planner` Planner · `/defi` Défi · `/compte` Compte · `/reglages` Réglages
+Shell type **hub Maxit** :
+
+- `/` Accueil = grille d’apps (Planner, Défi, placeholders) — pas de bas de nav listant tous les modules
+- `/planner`, `/defi` = modules **plein écran** (chrome shell masqué ; barre « ← Accueil »)
+- Retour navigateur / bouton Accueil → hub
+- `/compte`, `/reglages` = pages hub (header + bas de nav Accueil · Compte · Réglages)
 
 ## Déploiement
 
