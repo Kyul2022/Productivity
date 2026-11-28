@@ -361,6 +361,65 @@ a.hub-tile:hover {
   }
 }
 
+.install-app {
+  margin-top: 1.35rem;
+  padding: 1rem 1.05rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid rgba(124, 184, 154, 0.35);
+  background:
+    linear-gradient(145deg, var(--accent-soft), transparent 60%),
+    var(--bg-panel);
+}
+
+.install-app--settings {
+  margin: 0 0 1.25rem;
+}
+
+.install-app--done {
+  border-color: var(--line);
+  background: var(--bg-panel);
+}
+
+.install-app-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.install-app-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  max-width: 40ch;
+}
+
+.install-app-text strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.install-app-btn {
+  appearance: none;
+  display: inline-flex;
+  margin-top: 0.75rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--bg-deep);
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  padding: 0.65rem 1rem;
+  cursor: pointer;
+}
+
+.install-app-btn:hover {
+  filter: brightness(1.06);
+}
+
 .placeholder-panel {
   padding: 1.25rem 1.1rem;
   border-radius: var(--radius);

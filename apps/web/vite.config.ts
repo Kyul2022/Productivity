@@ -16,6 +16,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Script injecté dans index.html (scope = base /Productivity/ sur Pages)
+      injectRegister: 'script',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'Productivité',
@@ -23,6 +25,7 @@ export default defineConfig({
         description:
           'Shell PWA Productivité — Planner Infinity et Défi Selah, un compte, un sync.',
         lang: 'fr',
+        // Relatif à la base Vite → installable sous /Productivity/ et en local /
         id: './',
         start_url: './',
         scope: './',
@@ -54,6 +57,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        navigateFallback: 'index.html',
       },
     }),
   ],

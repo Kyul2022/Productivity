@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { InstallApp } from '../components/InstallApp'
 
 type HubTile = {
   to?: string
@@ -79,6 +80,8 @@ export function Accueil() {
           )
         })}
       </ul>
+
+      <InstallApp variant="hub" />
     </section>
   )
 }
