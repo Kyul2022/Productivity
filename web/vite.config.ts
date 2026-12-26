@@ -1,7 +1,21 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+
+function e2eHttps() {
+  if (process.env.E2E_HTTPS !== "1") return undefined;
+  const keyPath = process.env.E2E_TLS_KEY;
+  const certPath = process.env.E2E_TLS_CERT;
+  if (!keyPath || !certPath) {
+    throw new Error("E2E HTTPS certificates are missing");
+  }
+  return {
+    key: readFileSync(keyPath),
+    cert: readFileSync(certPath),
+  };
+}
 
 function denyEnvFiles() {
   return {
@@ -47,11 +61,12 @@ export default defineConfig({
   ],
   server: {
     host: "127.0.0.1",
-    port: 8080,
+    port: Number(process.env.WEB_PORT ?? 8080),
     strictPort: true,
+    https: e2eHttps(),
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:3010",
+        target: process.env.API_PROXY_TARGET ?? "http://127.0.0.1:3010",
         changeOrigin: false,
       },
     },

@@ -1,6 +1,6 @@
 # Achieve : architecture
 
-Architecture validée. Toute modification ultérieure demande un accord explicite.
+Architecture approuvée. Toute modification ultérieure demande un accord explicite.
 
 Les hypothèses de `docs/EXPLICATION.md` sont reprises ici comme règles.
 
@@ -15,7 +15,7 @@ Règle de groupe, dès la V1 :
 - le coach voit uniquement les membres de son groupe ;
 - un membre voit uniquement les noms et pastilles de son groupe.
 
-En V1, l’application démarre avec un coach et son groupe. La création d’autres coachs reste hors V1, comme dans le backlog. Le modèle et les droits sont déjà cloisonnés par groupe, pour ajouter un coach plus tard sans changer les tables métier.
+Aucun compte n’est précréé, ni en dev, ni en test, ni en prod. Chaque coach crée son compte : nom, téléphone, PIN. Cette inscription crée aussi son groupe. Plusieurs coachs peuvent s’inscrire ; chacun ne voit que son groupe. Un membre ne s’inscrit pas seul : il rejoint par invitation.
 
 En production, un seul processus Node sert l’API et les fichiers de la PWA. PostgreSQL écoute uniquement en local. Le navigateur ne parle jamais à la base.
 
@@ -101,7 +101,7 @@ Accès au dev : `ssh -L 8080:127.0.0.1:8080 kamdem@<ip>` puis `http://localhost:
 
 Les secrets restent dans ces fichiers et dans les secrets GitHub. `.env.example` documente les clés sans valeurs réelles.
 
-Variables prévues : `DATABASE_URL`, `SESSION_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `COACH_PHONE`, `COACH_INITIAL_PIN`, `NODE_ENV`, `APP_ORIGIN`, `TZ_RULES=Africa/Douala`.
+Variables prévues : `DATABASE_URL`, `SESSION_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `NODE_ENV`, `APP_ORIGIN`, `TZ_RULES=Africa/Douala`.
 
 ## 5. Temps
 
@@ -194,7 +194,7 @@ Un coach = un groupe. `groups.coach_id` est unique.
 | `status` | `invited`, `active`, `withdrawn` |
 | `created_at`, `updated_at` | UTC |
 
-En V1, le premier démarrage crée le coach à partir de `COACH_PHONE` et `COACH_INITIAL_PIN`, puis son groupe. Le PIN initial n’est plus lu ensuite. Un membre invité rejoint le groupe du coach qui a créé le lien.
+L’inscription d’un coach crée le compte `coach`, le groupe, et lie `groups.coach_id`. Aucune variable d’environnement ne crée de compte. Un membre invité rejoint le groupe du coach qui a créé le lien.
 
 ### `sessions`
 
@@ -253,6 +253,7 @@ Les messages d’échec de connexion restent identiques, que le numéro existe o
 | Méthode | Chemin | Qui | Effet |
 |---|---|---|---|
 | GET | `/api/health` | public | santé API + base |
+| POST | `/api/auth/register` | public | le coach crée son compte et son groupe |
 | POST | `/api/auth/login` | public | téléphone + PIN |
 | POST | `/api/auth/logout` | connecté | révoque la session |
 | GET | `/api/auth/me` | connecté | profil courant et groupe |
@@ -327,7 +328,7 @@ Mobile d’abord. Largeurs de contrôle : 320, 360, 390, 430, 768, 1280, portrai
 | Écran | US |
 |---|---|
 | Accueil / coquille | US00 |
-| Connexion, déconnexion | US02 |
+| Inscription coach, connexion, déconnexion | US02 |
 | Invitation, choix du PIN | US01 |
 | Proposition d’habitudes | US03 |
 | Validation coach | US04 |
@@ -386,7 +387,7 @@ HTTPS et nom de domaine : à traiter avant la prod réelle. La configuration dem
 
 ## 14. Hors V1
 
-Messagerie intégrée, paiement, écran ou parcours pour créer d’autres coachs. Le cloisonnement par groupe est déjà dans le modèle V1. Rien hors backlog sans demande.
+Messagerie intégrée, paiement. Le cloisonnement par groupe est déjà dans le modèle V1. Plusieurs coachs peuvent créer leur compte dès la V1. Rien hors backlog sans demande.
 
 ## 15. Décisions retenues
 
@@ -397,4 +398,4 @@ Messagerie intégrée, paiement, écran ou parcours pour créer d’autres coach
 5. Connexion téléphone + PIN, PIN à 6 chiffres.
 6. Template HabitFlow (MIT) comme point de départ visuel.
 7. Runner GitHub auto-hébergé plutôt que SSH depuis GitHub.
-8. Groupes : un coach par groupe, isolation totale. En V1, un seul coach initial ; d’autres coachs plus tard, sans changer ce cloisonnement.
+8. Groupes : un coach par groupe, isolation totale. Chaque coach crée son compte et son groupe. Aucun compte précréé.

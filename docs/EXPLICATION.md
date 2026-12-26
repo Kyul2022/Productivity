@@ -4,11 +4,12 @@
 Un coach accompagne un groupe. Un coach par groupe : chaque coach ne voit que son groupe. Chaque membre a une check-list d'habitudes et envoie un bilan par jour. L'application remplace le suivi manuel ; WhatsApp reste le lieu d'échange.
 
 ## Parcours
-1. Le coach invite le membre.
-2. Le membre propose ses habitudes, le coach les valide.
-3. Chaque jour, le membre saisit ce qu'il a fait et envoie son bilan.
-4. L'application calcule le score, la série et la pastille.
-5. Le coach suit le groupe et décide des retraits.
+1. Le coach crée son compte et son groupe.
+2. Le coach invite le membre.
+3. Le membre propose ses habitudes, le coach les valide.
+4. Chaque jour, le membre saisit ce qu'il a fait et envoie son bilan.
+5. L'application calcule le score, la série et la pastille.
+6. Le coach suit le groupe et décide des retraits.
 
 ## Pastilles (heure du Cameroun, Africa/Douala)
 Pour le bilan du jour J :
@@ -42,5 +43,5 @@ Un membre voit des autres membres de son groupe leur nom et leurs pastilles. Obj
 - Bilans de samedi et dimanche : ils deviennent rouges après la fin de leur semaine, donc rattrapables jusqu'au dimanche suivant. Ils comptent dans la semaine du jour concerné.
 - (Validé) Heures : tolérance réglée par le coach pour chaque habitude, 30 minutes par défaut.
 - Rappels à 21h (jour J) et à 8h (J+1).
-- Connexion par téléphone et PIN (pas de coût SMS).
+- Inscription et connexion par téléphone et PIN (pas de coût SMS). Chaque coach crée son compte ; aucun compte n'est précréé.
 - Hébergement sur VPS.

@@ -1,6 +1,6 @@
 # Achieve : stratégie de tests
 
-Tests validés. Toute modification ultérieure demande un accord explicite.
+Tests approuvés. Toute modification ultérieure demande un accord explicite.
 
 Aucun résultat ne sera annoncé sans exécution. Un test n’est ni désactivé ni affaibli pour le faire passer.
 
@@ -50,7 +50,7 @@ Contrôle de mise en page aux largeurs 320, 360, 390, 430, 768, 1280, portrait e
 ### Données de test
 
 - Base `achieve_test`, vidée avant chaque fichier d’intégration ou E2E.
-- Comptes fictifs : coach A et deux membres du groupe A, coach B et un membre du groupe B, un membre retiré, un jeton d’invitation. Le second groupe sert uniquement à prouver le cloisonnement.
+- Comptes fictifs : coach A et deux membres du groupe A, coach B et un membre du groupe B, un membre retiré, un jeton d’invitation. Les coachs sont créés par `POST /api/auth/register`, jamais par une variable d’environnement. Le second groupe sert uniquement à prouver le cloisonnement.
 - Aucune donnée de test en prod.
 - Aucun secret réel dans les fixtures.
 
@@ -104,9 +104,11 @@ Dépend de : rien.
 | U00-X2 Secret dans Git | `git grep` et revue des fichiers suivis : aucun `.env`, mot de passe, PIN, clé VAPID ou `SESSION_SECRET` réel. |
 | U00-X3 Fichier `.env` servi | `GET /.env` et variantes : 404, pas le contenu. |
 
-## 4. US02 Connexion
+## 4. US02 Compte coach
 
 Dépend de : US00.
+
+Aucun compte n’est précréé. Les tests inscrivent les coachs par l’API ou l’écran.
 
 ### Unitaires
 
@@ -115,22 +117,26 @@ Dépend de : US00.
 | U02-U1 Hash argon2id | Le PIN n’est pas stocké en clair. Deux hash du même PIN diffèrent. La vérification accepte le bon PIN. |
 | U02-U2 Normalisation du téléphone | `6XXXXXXXX` et `+2376XXXXXXXX` désignent le même compte si le pays par défaut est le Cameroun. |
 | U02-U3 Compteur d’essais | Au 5e échec, le compte est en pause. |
+| U02-U4 Inscription coach | Nom, téléphone normalisé et PIN à 6 chiffres acceptés. PIN trop court, nom vide : refus. |
 
 ### Intégration
 
 | Cas | Résultat attendu |
 |---|---|
-| U02-I1 Connexion coach | PIN correct : 204 ou 200, cookie posé, `GET /api/auth/me` renvoie le coach et son groupe. |
-| U02-I2 Déconnexion | Session révoquée, `me` renvoie 401. |
-| U02-I3 Mauvais PIN | 401, message identique à un numéro inconnu. |
-| U02-I4 Pause | Pendant la pause, même le bon PIN est refusé. |
+| U02-I1 Inscription coach | 201 ou 200, cookie posé, compte `coach`, groupe créé, `GET /api/auth/me` renvoie ce coach et ce groupe. |
+| U02-I2 Connexion coach | Après inscription puis déconnexion, PIN correct : 204 ou 200, cookie posé, `me` renvoie le coach et son groupe. |
+| U02-I3 Déconnexion | Session révoquée, `me` renvoie 401. |
+| U02-I4 Mauvais PIN | 401, message identique à un numéro inconnu. |
+| U02-I5 Pause | Pendant la pause, même le bon PIN est refusé. |
+| U02-I6 Second coach | Une deuxième inscription crée un autre coach et un autre groupe. |
 
 ### E2E
 
 | Cas | Résultat attendu |
 |---|---|
-| U02-E1 Coach entre et sort | Connexion, accueil coach, déconnexion, retour à l’écran de connexion. |
-| U02-E2 Clavier téléphone | Champ téléphone en `tel`, PIN en clavier numérique. |
+| U02-E1 Coach crée son compte, entre et sort | Inscription, accueil coach, déconnexion, connexion, déconnexion, retour à l’écran de connexion. |
+| U02-E2 Clavier téléphone | Champ téléphone en `tel`, PIN en clavier numérique, à l’inscription et à la connexion. |
+| U02-E3 Deux coachs | Deux inscriptions successives : chaque coach arrive dans son propre groupe. |
 
 ### Evil
 
@@ -140,8 +146,11 @@ Dépend de : US00.
 | U02-X2 Découvrir les numéros | Numéro inconnu et mauvais PIN : même statut, même message, temps de réponse du même ordre. |
 | U02-X3 Réutiliser une session fermée | Rejouer le cookie après déconnexion : 401. |
 | U02-X4 Cookie lisible en JS | `document.cookie` ne contient pas le jeton de session. |
-| U02-X5 PIN dans la réponse | Le JSON de `me` ou de login ne contient ni PIN ni hash. |
+| U02-X5 PIN dans la réponse | Le JSON de `me`, de login ou d’inscription ne contient ni PIN ni hash. |
 | U02-X6 Coach B lit le groupe A | Session du coach B, puis routes du groupe A : 404, aucune donnée. |
+| U02-X7 Numéro déjà pris | Inscription avec le téléphone du coach A : 409, pas de second compte, groupe A inchangé. |
+| U02-X8 Inscription membre | `POST /api/auth/register` ne crée pas de membre. Un rôle `member` envoyé par le client est ignoré ou refusé. |
+| U02-X9 Compte précréé | Au démarrage, aucun coach n’existe tant que personne ne s’est inscrit. `COACH_PHONE` et `COACH_INITIAL_PIN` ne créent aucun compte. |
 
 ## 5. US01 Invitation
 

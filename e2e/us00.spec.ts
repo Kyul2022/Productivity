@@ -40,10 +40,10 @@ test.describe("US00 homepage", () => {
   });
 
   test("U00-E4 serves the dev app on port 8080", async ({ page }) => {
-    const response = await page.goto("/");
+    const response = await page.goto("http://127.0.0.1:8080/");
     expect(response?.ok()).toBeTruthy();
     await expect(page.getByRole("heading", { name: "Bienvenue sur Achieve" })).toBeVisible();
-    const viteClient = await page.request.get("/@vite/client");
+    const viteClient = await page.request.get("http://127.0.0.1:8080/@vite/client");
     expect(viteClient.ok()).toBeTruthy();
   });
 });
