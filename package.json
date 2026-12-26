@@ -1,0 +1,20 @@
+{
+  "name": "achieve",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node scripts/test.mjs",
+    "test:unit": "npm run test:unit -w api",
+    "test:integration": "npm run test:integration -w api",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "build:web": "npm run build -w web"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
+  }
+}
