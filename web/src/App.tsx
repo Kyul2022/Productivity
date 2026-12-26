@@ -13,14 +13,18 @@ import {
   fetchMe,
   fetchMemberHabits,
   fetchMembers,
+  fetchTodayReport,
   login,
   logout,
   registerCoach,
   rejectHabit,
+  saveTodayEntry,
   validateHabit,
   type GroupMember,
   type Habit,
   type Me,
+  type TodayHabit,
+  type TodayReport,
 } from "./api";
 import { validateHabitFields, type HabitFieldErrors } from "./habitValidation";
 import { validateCoachRegistrationFields, type RegistrationFieldErrors } from "./registerValidation";
@@ -306,15 +310,147 @@ function FilterBar({
   );
 }
 
+function colorLabel(color: "green" | "orange" | "red"): string {
+  if (color === "green") return "Vert";
+  if (color === "orange") return "Orange";
+  return "Rouge";
+}
+
+function TodayHabitRow({
+  habit,
+  onSaved,
+}: {
+  habit: TodayHabit;
+  onSaved: (habitId: string, entry: NonNullable<TodayHabit["entry"]>) => void;
+}) {
+  const [quantityValue, setQuantityValue] = useState(
+    habit.entry?.quantityValue === null || habit.entry?.quantityValue === undefined
+      ? ""
+      : String(habit.entry.quantityValue),
+  );
+  const [timeValue, setTimeValue] = useState(habit.entry?.timeValue ?? "");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function save(payload: { quantityValue?: number; timeValue?: string; booleanValue?: boolean }) {
+    setPending(true);
+    setError("");
+    try {
+      onSaved(habit.id, await saveTodayEntry(habit.id, payload));
+    } catch (err) {
+      if (err instanceof ApiError && err.fields.quantityValue) {
+        setError(err.fields.quantityValue);
+      } else if (err instanceof ApiError && err.fields.timeValue) {
+        setError(err.fields.timeValue);
+      } else if (err instanceof ApiError && err.fields.booleanValue) {
+        setError(err.fields.booleanValue);
+      } else {
+        setError(err instanceof Error ? err.message : "Saisie impossible.");
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <li className="today-row">
+      <p className="habit-domain">{habit.domain}</p>
+      <p className="habit-name">{habit.name}</p>
+      <p className="habit-meta">
+        {habit.type === "quantity"
+          ? `Objectif : ${habit.targetValue ?? ""} ${habit.unit ?? ""}`.trim()
+          : habit.type === "time"
+            ? `Heure visée : ${habit.targetTime ?? ""}`
+            : "Oui ou non"}
+      </p>
+      {habit.type === "quantity" ? (
+        <label className="field">
+          {habit.name}
+          <input
+            type="text"
+            inputMode="decimal"
+            value={quantityValue}
+            disabled={pending}
+            onChange={(event) => setQuantityValue(event.target.value)}
+            onBlur={() => {
+              if (quantityValue.trim() === "") return;
+              const parsed = Number(quantityValue.trim().replace(",", "."));
+              void save({ quantityValue: parsed });
+            }}
+            aria-invalid={error ? true : undefined}
+          />
+        </label>
+      ) : null}
+      {habit.type === "time" ? (
+        <label className="field">
+          {habit.name}
+          <input
+            type="time"
+            value={timeValue}
+            disabled={pending}
+            onChange={(event) => {
+              const next = event.target.value;
+              setTimeValue(next);
+              if (next) void save({ timeValue: next });
+            }}
+            aria-invalid={error ? true : undefined}
+          />
+        </label>
+      ) : null}
+      {habit.type === "boolean" ? (
+        <div className="today-choice">
+          <button
+            type="button"
+            className={habit.entry?.booleanValue === true ? "chip chip-active" : "chip"}
+            aria-label={`Oui : ${habit.name}`}
+            disabled={pending}
+            onClick={() => void save({ booleanValue: true })}
+          >
+            Oui
+          </button>
+          <button
+            type="button"
+            className={habit.entry?.booleanValue === false ? "chip chip-active" : "chip"}
+            aria-label={`Non : ${habit.name}`}
+            disabled={pending}
+            onClick={() => void save({ booleanValue: false })}
+          >
+            Non
+          </button>
+        </div>
+      ) : null}
+      {habit.entry ? (
+        <p className={`habit-color habit-color-${habit.entry.color}`}>{colorLabel(habit.entry.color)}</p>
+      ) : null}
+      {error ? <p className="field-error">{error}</p> : null}
+    </li>
+  );
+}
+
 function HomePage({ user }: { user: Me | null }) {
   const [members, setMembers] = useState<GroupMember[]>([]);
+  const [today, setToday] = useState<TodayReport | null>(null);
+  const [todayError, setTodayError] = useState("");
 
   useEffect(() => {
     if (!user || user.role !== "coach") return;
     fetchMembers()
       .then(setMembers)
       .catch(() => setMembers([]));
-  }, [user]);
+  }, [user?.id, user?.role]);
+
+  useEffect(() => {
+    if (!user || user.role !== "member") return;
+    fetchTodayReport()
+      .then((report) => {
+        setToday(report);
+        setTodayError("");
+      })
+      .catch((err) => {
+        setToday(null);
+        setTodayError(err instanceof Error ? err.message : "Check-list indisponible.");
+      });
+  }, [user?.id, user?.role]);
 
   if (!user) {
     return <Navigate to="/connexion" replace />;
@@ -324,6 +460,17 @@ function HomePage({ user }: { user: Me | null }) {
   const pendingMembers = members.filter((member) => member.pendingHabitCount > 0);
   const pendingHref =
     pendingMembers.length === 1 ? `/membres/${pendingMembers[0].id}?onglet=attente` : "/en-attente";
+
+  function onSaved(habitId: string, entry: NonNullable<TodayHabit["entry"]>) {
+    setToday((current) =>
+      current
+        ? {
+            ...current,
+            habits: current.habits.map((habit) => (habit.id === habitId ? { ...habit, entry } : habit)),
+          }
+        : current,
+    );
+  }
 
   return (
     <section className="hero-card">
@@ -341,12 +488,19 @@ function HomePage({ user }: { user: Me | null }) {
           </Link>
         </div>
       ) : (
-        <div className="home-stats">
-          <Link className="stat-card" to="/habitudes">
-            <strong>Habitudes</strong>
-            <span>Voir et proposer ce que vous suivez</span>
-          </Link>
-        </div>
+        <>
+          <p>Notez ce que vous avez fait aujourd'hui. La couleur se calcule toute seule.</p>
+          {todayError ? <p className="form-error">{todayError}</p> : null}
+          {!today && !todayError ? <p>Chargement…</p> : null}
+          {today && today.habits.length === 0 ? <p>Aucune habitude à saisir aujourd'hui.</p> : null}
+          {today && today.habits.length > 0 ? (
+            <ul className="today-list">
+              {today.habits.map((habit) => (
+                <TodayHabitRow key={`${habit.id}-${habit.entry?.color ?? "empty"}`} habit={habit} onSaved={onSaved} />
+              ))}
+            </ul>
+          ) : null}
+        </>
       )}
     </section>
   );

@@ -9,6 +9,7 @@ import { registerAuth } from "./auth.js";
 import { pingDatabase } from "./db.js";
 import { registerHabits } from "./habits.js";
 import { registerInvitations } from "./invitations.js";
+import { registerReports } from "./reports.js";
 import { migrate } from "./migrate.js";
 import type pg from "pg";
 
@@ -41,6 +42,7 @@ export async function buildApp(config: AppConfig, pool: pg.Pool): Promise<Fastif
   await registerAuth(app, pool, config);
   await registerInvitations(app, pool, config);
   await registerHabits(app, pool, config);
+  await registerReports(app, pool, config);
 
   app.addHook("onRequest", async (request, reply) => {
     reply.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");

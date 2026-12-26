@@ -20,6 +20,9 @@ export type FieldErrors = {
   repeatMode?: string;
   weekdays?: string;
   toleranceMinutes?: string;
+  quantityValue?: string;
+  timeValue?: string;
+  booleanValue?: string;
 };
 
 export class ApiError extends Error {
@@ -237,6 +240,52 @@ export async function deleteHabit(habitId: string): Promise<void> {
     credentials: "include",
   });
   if (!response.ok) throw await parseError(response);
+}
+
+export type TodayEntry = {
+  quantityValue: number | null;
+  timeValue: string | null;
+  booleanValue: boolean | null;
+  color: "green" | "orange" | "red";
+  points: number;
+};
+
+export type TodayHabit = {
+  id: string;
+  domain: string;
+  name: string;
+  type: "quantity" | "time" | "boolean";
+  targetValue: number | null;
+  unit: string | null;
+  targetTime: string | null;
+  toleranceMinutes: number | null;
+  entry: TodayEntry | null;
+};
+
+export type TodayReport = {
+  reportDate: string;
+  status: "draft" | "submitted" | "caught_up";
+  habits: TodayHabit[];
+};
+
+export async function fetchTodayReport(): Promise<TodayReport> {
+  const response = await fetch("/api/reports/today", { credentials: "include" });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as TodayReport;
+}
+
+export async function saveTodayEntry(
+  habitId: string,
+  payload: { quantityValue?: number; timeValue?: string; booleanValue?: boolean },
+): Promise<TodayEntry> {
+  const response = await fetch(`/api/reports/today/entries/${encodeURIComponent(habitId)}`, {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as TodayEntry;
 }
 
 export async function rejectHabit(habitId: string): Promise<Habit> {

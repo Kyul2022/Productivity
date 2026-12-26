@@ -23,8 +23,11 @@ Avant tout écran, lis `web/src/index.css`, `web/src/App.tsx` et `CREDITS.md`. N
 ## Logique UI/UX
 - Interface en français, phrases simples. Une action principale par écran.
 - Connecté : barre du bas **Accueil**, **Habitudes** (membre) ou **Groupe** (coach), **Profil**. Déconnexion uniquement dans Profil.
-- Coach : Accueil = nombre de suivis (ouvre le groupe) et d'habitudes en attente (ouvre la validation). Groupe = liste des suivis, bouton flottant + pour inviter. La feuille d'invitation se ferme avec une croix ; après copie, le bouton indique « Lien copié ». Clic sur un nom : fiche avec Toutes, En attente de validation, Compte (reset PIN).
-- Membre : Habitudes montre la liste avec filtres Validées, En attente, Rejetées. Une habitude rejetée se supprime avec une croix. Bouton flottant + pour ouvrir le formulaire. Profil affiche le nom du mentor.
+- Filtres façon WhatsApp : barre de chips en haut, texte seul, actif navy avec trait bas. Pas de sous-titre ni de filtre « En attente » sur la liste Groupe.
+- Coach Accueil : cartes cliquables. Personnes à suivre ouvre Groupe. Habitudes en attente : une seule personne concernée ouvre directement sa fiche sur l'onglet En attente ; plusieurs personnes ouvrent `/en-attente`, puis la fiche sur En attente.
+- Coach Groupe : liste des noms seulement. Clic sur un nom : fiche Toutes / En attente / Compte. S'il reste des habitudes à valider, la fiche s'ouvre sur En attente. Compte sert à réinitialiser le PIN.
+- Invitation : bouton flottant + sur Groupe. La feuille reste ouverte après copie ; le bouton devient « Lien copié » ; une croix ferme la feuille.
+- Membre Accueil : check-list du jour. Saisie quantité, heure ou oui/non ; couleur automatique Vert / Orange / Rouge. Le brouillon reste après rechargement. Habitudes montre d'abord la liste, filtre par défaut Validées, puis En attente et Rejetées. Une habitude rejetée se supprime avec une croix. Bouton flottant + pour ouvrir le formulaire. Profil affiche le nom du mentor.
 - Habitudes : parcours guidé. Nom, domaine en chips, type en cartes (quantité / heure / oui-non), puis objectif. Fréquence : tous les jours ou jours choisis. Liste avec statut « en attente ».
 - Erreurs sous le champ ou sous le formulaire, en français. Clavier `tel` pour le téléphone, numérique pour le PIN.
 - Ne pas surcharger l'accueil. Chaque sujet a sa section.

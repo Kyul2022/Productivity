@@ -468,6 +468,52 @@ p {
   color: var(--color-muted);
 }
 
+.today-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.today-row {
+  padding: 12px;
+  border: 1px solid #d5deea;
+  border-radius: 14px;
+}
+
+.today-row .field {
+  margin-top: 10px;
+}
+
+.today-choice {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.today-choice .chip {
+  flex: 1;
+}
+
+.habit-color {
+  margin: 8px 0 0;
+  font-weight: 500;
+}
+
+.habit-color-green {
+  color: #0f7a43;
+}
+
+.habit-color-orange {
+  color: #b54708;
+}
+
+.habit-color-red {
+  color: #b42318;
+}
+
 .switch-auth {
   margin: 16px 0 0;
 }
