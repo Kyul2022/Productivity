@@ -1,10 +1,13 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import Fastify, { type FastifyInstance } from "fastify";
+import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
 import fastifyStatic from "@fastify/static";
 import type { AppConfig } from "./config.js";
+import { registerAuth } from "./auth.js";
 import { pingDatabase } from "./db.js";
+import { migrate } from "./migrate.js";
 import type pg from "pg";
 
 const ENV_FILE_PATTERN = /(^|\/)\.env(\.|$)/i;
@@ -13,6 +16,8 @@ export async function buildApp(config: AppConfig, pool: pg.Pool): Promise<Fastif
   const app = Fastify({
     logger: false,
   });
+
+  await migrate(pool);
 
   await app.register(helmet, {
     contentSecurityPolicy: {
@@ -29,6 +34,9 @@ export async function buildApp(config: AppConfig, pool: pg.Pool): Promise<Fastif
     },
     referrerPolicy: { policy: "no-referrer" },
   });
+
+  await app.register(cookie);
+  await registerAuth(app, pool, config);
 
   app.addHook("onRequest", async (request, reply) => {
     reply.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");

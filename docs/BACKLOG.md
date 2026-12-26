@@ -2,12 +2,14 @@
 
 Coach = celui qui suit. Membre = celui qui est suivi. Un coach par groupe : chaque coach ne voit que son groupe. Les règles détaillées (pastilles, score) sont dans EXPLICATION.md.
 
+Aucun compte n’est précréé. Chaque coach crée lui-même son compte et son groupe. Un membre rejoint uniquement par invitation.
+
 ## Graphe de dépendances
 Une flèche A --> B signifie : B a besoin de A.
 
 ```mermaid
 graph TD
-  US00[US00 Socle] --> US02[US02 Connexion]
+  US00[US00 Socle] --> US02[US02 Compte coach]
   US02 --> US01[US01 Invitation]
   US01 --> US03[US03 Proposer habitudes]
   US03 --> US04[US04 Valider habitudes]
@@ -32,7 +34,7 @@ Une US ne commence que si celles dont elle dépend sont validées.
 | US | Dépend de | Ce qu'elle fait (écran compris) | Fini quand | Evil : doit échouer |
 |---|---|---|---|---|
 | US00 Socle | rien | Template, logo, police ; serveur de dev ; outils de test ; CI/CD et prod vide | La page d'accueil s'affiche sur mobile en dev et en prod ; le pipeline passe | Accéder à la base depuis Internet ; trouver un secret dans Git |
-| US02 Connexion | US00 | Connexion par téléphone et PIN, déconnexion, compte coach initial et son groupe | Le coach entre et sort ; les essais sont limités | Forcer le PIN ; découvrir les numéros inscrits ; réutiliser une session fermée ; lire un autre groupe |
+| US02 Compte coach | US00 | Le coach crée son compte (nom, téléphone, PIN) et son groupe ; connexion ; déconnexion | Un coach s'inscrit, entre et sort ; un second coach obtient un autre groupe ; les essais sont limités | Forcer le PIN ; découvrir les numéros inscrits ; réutiliser une session fermée ; lire un autre groupe ; s'inscrire avec un numéro déjà pris ; créer un membre par l'inscription coach |
 | US01 Invitation | US02 | Le coach crée un lien ; le membre l'ouvre et choisit son PIN ; réinitialisation du PIN | Un nouveau membre rejoint le groupe du coach qui a invité | Réutiliser ou deviner un lien ; lien expiré ; membre qui invite ; coach qui invite dans un autre groupe |
 | US03 Proposer | US01 | Le membre crée ses habitudes : domaine, type, objectif, unité | La liste apparaît "en attente" | Script dans un nom ; objectif négatif ; créer pour un autre |
 | US04 Valider | US03 | Le coach valide, ajuste, règle la tolérance (30 min par défaut) | Seules les habitudes validées de son groupe sont actives | Membre qui valide ou modifie par l'API ; coach qui valide un autre groupe |
@@ -48,4 +50,4 @@ Une US ne commence que si celles dont elle dépend sont validées.
 | US14 Relance | US09 | Message pré-rédigé du coach au membre de son groupe | WhatsApp s'ouvre avec le texte | Membre qui obtient le numéro d'un autre ; coach qui relance un autre groupe |
 | US15 Historique | US07 | Vues semaine et mois | Données exactes et lisibles sur mobile | Changer un identifiant pour lire un autre ou un autre groupe |
 
-Hors V1 : messagerie intégrée, paiement, création d'autres coachs. Le cloisonnement par groupe s'applique dès la V1.
+Hors V1 : messagerie intégrée, paiement. Le cloisonnement par groupe s'applique dès la V1. Plusieurs coachs peuvent créer chacun leur compte et leur groupe.
