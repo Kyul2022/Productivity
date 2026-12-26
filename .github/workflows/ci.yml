@@ -12,7 +12,9 @@ jobs:
         working-directory: /home/kamdem/achieve
     steps:
       - name: Update main
-        run: git fetch origin main && git checkout main && git pull --ff-only origin main
+        run: |
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/github_achieve -o IdentitiesOnly=yes -o BatchMode=yes"
+          git fetch origin main && git checkout main && git pull --ff-only origin main
       - name: Install
         run: |
           export NVM_DIR="$HOME/.nvm"
@@ -29,8 +31,17 @@ jobs:
           . "$NVM_DIR/nvm.sh"
           npm test
       - name: Backup production database
-        run: node scripts/backup-prod.mjs
+        run: |
+          export NVM_DIR="$HOME/.nvm"
+          . "$NVM_DIR/nvm.sh"
+          node scripts/backup-prod.mjs
       - name: Deploy
-        run: node scripts/deploy-prod.mjs
+        run: |
+          export NVM_DIR="$HOME/.nvm"
+          . "$NVM_DIR/nvm.sh"
+          node scripts/deploy-prod.mjs
       - name: Health check
-        run: node scripts/health-prod.mjs
+        run: |
+          export NVM_DIR="$HOME/.nvm"
+          . "$NVM_DIR/nvm.sh"
+          node scripts/health-prod.mjs
