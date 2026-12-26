@@ -17,6 +17,7 @@ import {
   fetchMembers,
   fetchMyScore,
   fetchTodayReport,
+  fetchTracker,
   login,
   logout,
   registerCoach,
@@ -31,6 +32,8 @@ import {
   type ScoreSummary,
   type TodayHabit,
   type TodayReport,
+  type TrackerMember,
+  type TrackerWeek,
 } from "./api";
 import { validateHabitFields, type HabitFieldErrors } from "./habitValidation";
 import { validateCoachRegistrationFields, type RegistrationFieldErrors } from "./registerValidation";
@@ -380,6 +383,141 @@ function colorLabel(color: "green" | "orange" | "red"): string {
   return "Rouge";
 }
 
+const DAY_LABELS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+const MONTHS = [
+  "janvier",
+  "février",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "août",
+  "septembre",
+  "octobre",
+  "novembre",
+  "décembre",
+];
+
+function civilParts(civilDate: string) {
+  const [year, month, day] = civilDate.split("-").map(Number);
+  return { year, month, day };
+}
+
+function weekTitle(weekStart: string, weekEnd: string): string {
+  const start = civilParts(weekStart);
+  const end = civilParts(weekEnd);
+  if (start.month === end.month) {
+    return `Semaine du ${start.day} au ${end.day} ${MONTHS[start.month - 1]}`;
+  }
+  return `Semaine du ${start.day} ${MONTHS[start.month - 1]} au ${end.day} ${MONTHS[end.month - 1]}`;
+}
+
+function badgeKind(
+  member: TrackerMember,
+  date: string,
+  today: string,
+  punctuality: TrackerMember["badges"][number]["punctuality"],
+): "on_time" | "late" | "missed" | "pending" | "empty" {
+  if (date > today || date < member.joinedOn) return "empty";
+  if (punctuality === "on_time" || punctuality === "late" || punctuality === "missed") return punctuality;
+  return "pending";
+}
+
+function badgeText(kind: ReturnType<typeof badgeKind>): string {
+  if (kind === "on_time") return "À temps";
+  if (kind === "late") return "En retard";
+  if (kind === "missed") return "Manqué";
+  if (kind === "pending") return "En cours";
+  return "Aucun bilan";
+}
+
+function BadgeDot({
+  kind,
+  label,
+}: {
+  kind: ReturnType<typeof badgeKind>;
+  label: string;
+}) {
+  return <span className={`tracker-dot tracker-dot-${kind}`} title={label} aria-hidden="true" />;
+}
+
+function WeekNav({
+  tracker,
+  onChange,
+}: {
+  tracker: TrackerWeek;
+  onChange: (week: string | undefined) => void;
+}) {
+  return (
+    <div className="week-nav">
+      <button
+        type="button"
+        className="week-nav-button"
+        disabled={!tracker.previousWeek}
+        onClick={() => tracker.previousWeek && onChange(tracker.previousWeek)}
+      >
+        Semaine précédente
+      </button>
+      <p className="week-nav-title">{weekTitle(tracker.weekStart, tracker.weekEnd)}</p>
+      <button
+        type="button"
+        className="week-nav-button"
+        disabled={!tracker.nextWeek}
+        onClick={() => tracker.nextWeek && onChange(tracker.nextWeek)}
+      >
+        Semaine suivante
+      </button>
+    </div>
+  );
+}
+
+function TrackerBoard({
+  tracker,
+  memberLinks,
+  onWeekChange,
+}: {
+  tracker: TrackerWeek;
+  memberLinks: boolean;
+  onWeekChange: (week: string | undefined) => void;
+}) {
+  return (
+    <div className="tracker-board">
+      <h2>Suivi de la semaine</h2>
+      <WeekNav tracker={tracker} onChange={onWeekChange} />
+      {tracker.members.length === 0 ? <p>Aucun suivi pour l'instant.</p> : null}
+      {tracker.members.length > 0 ? (
+        <ul className="tracker-list">
+          {tracker.members.map((member) => (
+            <li className="tracker-row" key={member.id}>
+              {memberLinks ? (
+                <Link className="tracker-name" to={`/membres/${member.id}`}>
+                  {member.displayName}
+                </Link>
+              ) : (
+                <p className="tracker-name">{member.displayName}</p>
+              )}
+              <ol className="tracker-days">
+                {member.badges.map((badge, index) => {
+                  const kind = badgeKind(member, badge.date, tracker.today, badge.punctuality);
+                  const label = `${DAY_LABELS[index]} ${civilParts(badge.date).day} : ${badgeText(kind)}`;
+                  return (
+                    <li key={badge.date}>
+                      <span className="tracker-day-label">{DAY_LABELS[index]}</span>
+                      <BadgeDot kind={kind} label={label} />
+                      <span className="visually-hidden">{label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function TodayHabitRow({
   habit,
   locked,
@@ -502,6 +640,9 @@ function HomePage({ user }: { user: Me | null }) {
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [submitPending, setSubmitPending] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [tracker, setTracker] = useState<TrackerWeek | null>(null);
+  const [trackerError, setTrackerError] = useState("");
+  const [trackerWeek, setTrackerWeek] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (!user || user.role !== "coach") return;
@@ -509,6 +650,23 @@ function HomePage({ user }: { user: Me | null }) {
       .then(setMembers)
       .catch(() => setMembers([]));
   }, [user?.id, user?.role]);
+
+  useEffect(() => {
+    if (!user || user.role !== "coach") {
+      setTracker(null);
+      setTrackerError("");
+      return;
+    }
+    fetchTracker(trackerWeek)
+      .then((week) => {
+        setTracker(week);
+        setTrackerError("");
+      })
+      .catch((err) => {
+        setTracker(null);
+        setTrackerError(err instanceof Error ? err.message : "Suivi indisponible.");
+      });
+  }, [user?.id, user?.role, trackerWeek]);
 
   useEffect(() => {
     if (!user || user.role !== "member") return;
@@ -633,6 +791,10 @@ function HomePage({ user }: { user: Me | null }) {
           {today && today.status !== "draft" && score ? <ScoreCards summary={score} /> : null}
         </>
       )}
+      {user.role === "coach" && trackerError ? <p className="form-error">{trackerError}</p> : null}
+      {user.role === "coach" && tracker ? (
+        <TrackerBoard tracker={tracker} memberLinks onWeekChange={setTrackerWeek} />
+      ) : null}
     </section>
   );
 }
@@ -1369,20 +1531,34 @@ function CoachMemberHabitsPage({ user }: { user: Me | null }) {
   const [pendingReset, setPendingReset] = useState(false);
   const [memberScore, setMemberScore] = useState<ScoreSummary | null>(null);
   const [memberReport, setMemberReport] = useState<MemberReport | null>(null);
+  const [tracker, setTracker] = useState<TrackerWeek | null>(null);
+  const [trackerWeek, setTrackerWeek] = useState<string | undefined>(undefined);
+  const [selectedDate, setSelectedDate] = useState("");
   const initialSectionMemberId = useRef("");
   const chosenSectionMemberId = useRef("");
+  const selectedDateRef = useRef(selectedDate);
+  selectedDateRef.current = selectedDate;
+
+  useEffect(() => {
+    setSelectedDate("");
+    setTrackerWeek(undefined);
+  }, [id]);
 
   useEffect(() => {
     if (!user || user.role !== "coach" || !id) return;
     let cancelled = false;
-    Promise.all([fetchMembers(), fetchMemberHabits(id), fetchMemberScore(id), fetchMemberReport(id)])
-      .then(([members, listed, score, report]) => {
+    Promise.all([fetchMembers(), fetchMemberHabits(id), fetchMemberScore(id), fetchTracker(trackerWeek)])
+      .then(([members, listed, score, week]) => {
         if (cancelled) return;
         const member = members.find((item) => item.id === id);
+        const fallbackDate = week.days.includes(week.today) ? week.today : week.weekEnd;
+        const currentDate = selectedDateRef.current;
+        const reportDate = currentDate && week.days.includes(currentDate) ? currentDate : fallbackDate;
         setMemberName(member?.displayName ?? "Membre");
         setHabits(listed);
         setMemberScore(score);
-        setMemberReport(report);
+        setTracker(week);
+        setSelectedDate(reportDate);
         if (initialSectionMemberId.current !== id && chosenSectionMemberId.current !== id) {
           initialSectionMemberId.current = id;
           if (searchParams.get("onglet") === "bilan") {
@@ -1402,6 +1578,7 @@ function CoachMemberHabitsPage({ user }: { user: Me | null }) {
         setHabits([]);
         setMemberScore(null);
         setMemberReport(null);
+        setTracker(null);
         setError(err instanceof Error ? err.message : "Habitudes introuvables.");
       })
       .finally(() => {
@@ -1410,7 +1587,25 @@ function CoachMemberHabitsPage({ user }: { user: Me | null }) {
     return () => {
       cancelled = true;
     };
-  }, [user, id, searchParams]);
+  }, [user, id, searchParams, trackerWeek]);
+
+  useEffect(() => {
+    if (!user || user.role !== "coach" || !id || !selectedDate) return;
+    let cancelled = false;
+    fetchMemberReport(id, selectedDate)
+      .then((report) => {
+        if (!cancelled) setMemberReport(report);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setMemberReport(null);
+          setError(err instanceof Error ? err.message : "Habitudes introuvables.");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, id, selectedDate]);
 
   if (!user) {
     return <Navigate to="/connexion" replace />;
@@ -1468,8 +1663,51 @@ function CoachMemberHabitsPage({ user }: { user: Me | null }) {
       {error ? <p className="form-error">{error}</p> : null}
       {section === "bilan" ? (
         <>
-          {memberScore ? <ScoreCards summary={memberScore} /> : null}
-          {memberScore && memberScore.score === null ? (
+          {tracker ? (
+            <>
+              <WeekNav
+                tracker={tracker}
+                onChange={(week) => {
+                  setSelectedDate("");
+                  setTrackerWeek(week);
+                }}
+              />
+              <div className="bilan-days" role="list">
+                {(tracker.members.find((member) => member.id === id)?.badges ?? []).map((badge, index) => {
+                  const member = tracker.members.find((item) => item.id === id);
+                  if (!member) return null;
+                  const kind = badgeKind(member, badge.date, tracker.today, badge.punctuality);
+                  const disabled = badge.date > tracker.today || badge.date < member.joinedOn;
+                  return (
+                    <button
+                      key={badge.date}
+                      type="button"
+                      className={
+                        selectedDate === badge.date ? "bilan-day bilan-day-active" : "bilan-day"
+                      }
+                      disabled={disabled}
+                      aria-label={`${DAY_LABELS[index]} ${civilParts(badge.date).day} : ${badgeText(kind)}`}
+                      aria-pressed={selectedDate === badge.date}
+                      onClick={() => setSelectedDate(badge.date)}
+                    >
+                      <span>{DAY_LABELS[index]}</span>
+                      <BadgeDot kind={kind} label={badgeText(kind)} />
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : null}
+          {selectedDate === tracker?.today && memberScore ? <ScoreCards summary={memberScore} /> : null}
+          {selectedDate !== tracker?.today && memberReport && memberReport.score !== null ? (
+            <div className="home-stats score-stats">
+              <div className="stat-card">
+                <strong>{memberReport.score} / 100</strong>
+                <span>Score</span>
+              </div>
+            </div>
+          ) : null}
+          {selectedDate === tracker?.today && memberScore && memberScore.score === null ? (
             <p>
               Série : {streakLabel(memberScore.streak)}
             </p>

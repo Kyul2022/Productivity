@@ -327,12 +327,46 @@ export async function fetchMemberScore(memberId: string): Promise<ScoreSummary> 
   return (await response.json()) as ScoreSummary;
 }
 
-export async function fetchMemberReport(memberId: string): Promise<MemberReport> {
-  const response = await fetch(`/api/members/${encodeURIComponent(memberId)}/reports/today`, {
-    credentials: "include",
-  });
+export async function fetchMemberReport(memberId: string, date = "today"): Promise<MemberReport> {
+  const response = await fetch(
+    `/api/members/${encodeURIComponent(memberId)}/reports/${encodeURIComponent(date)}`,
+    {
+      credentials: "include",
+    },
+  );
   if (!response.ok) throw await parseError(response);
   return (await response.json()) as MemberReport;
+}
+
+export type TrackerBadge = {
+  date: string;
+  punctuality: "on_time" | "late" | "missed" | null;
+};
+
+export type TrackerMember = {
+  id: string;
+  displayName: string;
+  joinedOn: string;
+  badges: TrackerBadge[];
+};
+
+export type TrackerWeek = {
+  today: string;
+  weekStart: string;
+  weekEnd: string;
+  previousWeek: string | null;
+  nextWeek: string | null;
+  firstWeek: string;
+  currentWeek: string;
+  days: string[];
+  members: TrackerMember[];
+};
+
+export async function fetchTracker(week?: string): Promise<TrackerWeek> {
+  const query = week ? `?week=${encodeURIComponent(week)}` : "";
+  const response = await fetch(`/api/tracker${query}`, { credentials: "include" });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as TrackerWeek;
 }
 
 export async function rejectHabit(habitId: string): Promise<Habit> {

@@ -36,7 +36,7 @@ Score = somme des points / nombre d'habitudes x 100, arrondi.
 Série = jours consécutifs avec un bilan envoyé à temps.
 
 ## Confidentialité
-Un membre voit des autres membres de son groupe leur nom et leurs pastilles. Objectifs, saisies et score sont réservés au membre et à son coach. Un coach ne voit rien d'un autre groupe.
+Un membre ne voit pas le tableau récapitulatif des pastilles du groupe. Objectifs, saisies et score sont réservés au membre et à son coach. Un coach ne voit rien d'un autre groupe.
 
 ## Hypothèses à confirmer
 - Semaine du lundi au dimanche.

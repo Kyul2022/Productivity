@@ -9,6 +9,7 @@ US04 Valider les habitudes : validée le 26 décembre 2026.
 US05 Saisie du jour : validée le 26 décembre 2026.
 US06 Envoi du bilan : validée le 26 décembre 2026.
 US07 Score et série : validée le 26 décembre 2026.
+US08 Tracker : validée le 26 décembre 2026.
 
 ## US00
 - Branche : `us/US00`
@@ -57,10 +58,16 @@ US07 Score et série : validée le 26 décembre 2026.
 - Sur la fiche d’un suivi, l’onglet choisi (Toutes, En attente, Bilan, Compte) reste en place.
 - Batterie US00 + US02 + US01 + US03 + US04 + US05 + US06 + US07 : réussie
 
+## US08
+- Branche : `us/US08`
+- Le coach voit le tableau des noms et pastilles de la semaine, limité à son groupe. Navigation jusqu’à la semaine de création du groupe.
+- Dans l’onglet Bilan, les 7 jours de la semaine affichent la pastille et ouvrent le détail du jour.
+- Un membre n’a pas accès au tableau récap, ni par l’écran, ni par l’API.
+- Batterie US00 + US02 + US01 + US03 + US04 + US05 + US06 + US07 + US08 : réussie
+
 ## Notes
 - Un coach par groupe, isolation dès la V1
 - Plusieurs coachs possibles, chacun crée son compte
 - PIN oublié du coach : absent pour l’instant. Proposition acceptée le 26 décembre 2026, pas encore dans le backlog ni développée : code de récupération pour le coach. Pour le membre, le lien créé par le coach est livré dans US01.
 - Prod et pipeline : après fusion sur `main`
-- US08 : avant d’ajouter la liste des jours et la pastille dans Bilan, présenter d’abord la proposition
-- Prochaine US : US08 Tracker, après accord
+- Prochaine US : US09 Alertes, après accord

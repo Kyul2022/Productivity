@@ -61,6 +61,14 @@ export function isoWeekdayOfCivilDate(civilDate: string): number {
   return utcDay === 0 ? 7 : utcDay;
 }
 
+export function mondayOfCivilDate(civilDate: string): string {
+  return addCivilDays(civilDate, 1 - isoWeekdayOfCivilDate(civilDate));
+}
+
+export function weekDates(monday: string): string[] {
+  return [0, 1, 2, 3, 4, 5, 6].map((offset) => addCivilDays(monday, offset));
+}
+
 export function habitScheduledOn(
   habit: { repeatMode: "daily" | "weekdays"; weekdays: number[] },
   isoWeekday: number,

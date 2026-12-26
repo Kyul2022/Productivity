@@ -389,7 +389,7 @@ Dépend de : US06.
 
 | Cas | Résultat attendu |
 |---|---|
-| U08-I1 Membre | Voit les noms et pastilles de son groupe, pas les scores des autres. |
+| U08-I1 Membre | `GET /api/tracker` : 403, aucun nom ni pastille. |
 | U08-I2 Coach | Voit noms et pastilles de son groupe seulement. |
 | U08-I3 Changement de semaine | Dimanche 23:59 et lundi 00:00 : bonne semaine. |
 
@@ -405,7 +405,7 @@ Dépend de : US06.
 |---|---|
 | U08-X1 Lire les habitudes d’un autre | Membre A `GET /api/members/B/habits` : 403. |
 | U08-X2 Voir un autre groupe | Coach A ou membre A demande le tracker ou un membre du groupe B : 404, liste A inchangée. |
-| U08-X3 Score dans le tracker membre | La réponse membre ne contient ni score ni saisies des autres. |
+| U08-X3 Tracker membre | Un membre qui appelle `/api/tracker` reçoit 403, sans données du groupe. |
 
 ## 12. US09 Alertes
 

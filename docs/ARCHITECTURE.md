@@ -13,7 +13,7 @@ Règle de groupe, dès la V1 :
 - un coach appartient à un seul groupe ;
 - un membre appartient à un seul groupe ;
 - le coach voit uniquement les membres de son groupe ;
-- un membre voit uniquement les noms et pastilles de son groupe.
+- un membre ne voit pas le tableau récapitulatif des pastilles du groupe.
 
 Aucun compte n’est précréé, ni en dev, ni en test, ni en prod. Chaque coach crée son compte : nom, téléphone, PIN. Cette inscription crée aussi son groupe. Plusieurs coachs peuvent s’inscrire ; chacun ne voit que son groupe. Un membre ne s’inscrit pas seul : il rejoint par invitation.
 
@@ -143,7 +143,7 @@ Série = jours consécutifs avec un bilan envoyé à temps.
 - Semaine : lundi 0h00 au dimanche 23h59, heure de Douala.
 - Deux pastilles manquées dans la même semaine : l’application propose le retrait. Le coach confirme. Les compteurs de rouges repartent à zéro chaque semaine.
 - Un bilan manqué peut être rempli jusqu’à la fin de sa semaine. Il est marqué rattrapé. La pastille reste manquée.
-- Un membre voit des autres membres de son groupe leur nom et leurs pastilles. Objectifs, saisies et score restent réservés au membre et à son coach.
+- Un membre ne voit pas le tableau récapitulatif des pastilles. Objectifs, saisies et score restent réservés au membre et à son coach.
 - Un coach ne voit que son groupe. Un membre d’un autre groupe est invisible.
 
 ### Rappels proposés
@@ -294,7 +294,7 @@ Les messages d’échec de connexion restent identiques, que le numéro existe o
 | Méthode | Chemin | Qui | Effet |
 |---|---|---|---|
 | GET | `/api/me/score` | membre | score et série |
-| GET | `/api/tracker?week=` | connecté | noms et pastilles de son groupe seulement |
+| GET | `/api/tracker?week=` | coach | noms et pastilles de son groupe seulement |
 | GET | `/api/alerts` | coach | membres à un rouge dans son groupe |
 | GET | `/api/withdrawals` | coach | propositions de son groupe |
 | POST | `/api/withdrawals/:id/confirm` | coach | retire un membre de son groupe |
