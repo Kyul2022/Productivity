@@ -689,6 +689,19 @@ p {
   border: 2px dashed #d5deea;
 }
 
+.install-app {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.install-hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
 .switch-auth {
   margin: 16px 0 0;
 }

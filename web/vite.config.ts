@@ -57,6 +57,9 @@ export default defineConfig({
           { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
+      devOptions: {
+        enabled: process.env.E2E_HTTPS === "1",
+      },
     }),
   ],
   server: {
