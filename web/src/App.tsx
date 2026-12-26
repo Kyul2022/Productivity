@@ -12,7 +12,10 @@ import {
   fetchInvitation,
   fetchMe,
   fetchMemberHabits,
+  fetchMemberReport,
+  fetchMemberScore,
   fetchMembers,
+  fetchMyScore,
   fetchTodayReport,
   login,
   logout,
@@ -24,6 +27,8 @@ import {
   type GroupMember,
   type Habit,
   type Me,
+  type MemberReport,
+  type ScoreSummary,
   type TodayHabit,
   type TodayReport,
 } from "./api";
@@ -311,6 +316,64 @@ function FilterBar({
   );
 }
 
+function streakLabel(streak: number): string {
+  return streak === 1 ? "1 jour" : `${streak} jours`;
+}
+
+function ScoreCards({ summary }: { summary: ScoreSummary }) {
+  if (summary.score === null) return null;
+  return (
+    <div className="home-stats score-stats">
+      <div className="stat-card">
+        <strong>{summary.score} / 100</strong>
+        <span>Score</span>
+      </div>
+      <div className="stat-card">
+        <strong>{streakLabel(summary.streak)}</strong>
+        <span>Série</span>
+      </div>
+    </div>
+  );
+}
+
+function entrySummary(habit: TodayHabit): string {
+  if (!habit.entry) return "Non saisi";
+  if (habit.type === "quantity") {
+    return `${habit.entry.quantityValue ?? ""} ${habit.unit ?? ""}`.trim();
+  }
+  if (habit.type === "time") {
+    return habit.entry.timeValue ?? "Non saisi";
+  }
+  return habit.entry.booleanValue ? "Oui" : "Non";
+}
+
+function ReportDetail({ report }: { report: MemberReport | TodayReport }) {
+  return (
+    <>
+      <p>
+        {report.status === "submitted" || report.status === "caught_up"
+          ? "Bilan envoyé. Voici le détail."
+          : "Bilan pas encore envoyé."}
+      </p>
+      {report.habits.length === 0 ? <p>Aucune habitude à saisir aujourd'hui.</p> : null}
+      {report.habits.length > 0 ? (
+        <ul className="today-list">
+          {report.habits.map((habit) => (
+            <li className="today-row" key={habit.id}>
+              <p className="habit-domain">{habit.domain}</p>
+              <p className="habit-name">{habit.name}</p>
+              <p className="habit-meta">{entrySummary(habit)}</p>
+              {habit.entry ? (
+                <p className={`habit-color habit-color-${habit.entry.color}`}>{colorLabel(habit.entry.color)}</p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
+
 function colorLabel(color: "green" | "orange" | "red"): string {
   if (color === "green") return "Vert";
   if (color === "orange") return "Orange";
@@ -434,6 +497,7 @@ function TodayHabitRow({
 function HomePage({ user }: { user: Me | null }) {
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [today, setToday] = useState<TodayReport | null>(null);
+  const [score, setScore] = useState<ScoreSummary | null>(null);
   const [todayError, setTodayError] = useState("");
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [submitPending, setSubmitPending] = useState(false);
@@ -452,9 +516,15 @@ function HomePage({ user }: { user: Me | null }) {
       .then((report) => {
         setToday(report);
         setTodayError("");
+        if (report.status !== "draft") {
+          return fetchMyScore().then(setScore);
+        }
+        setScore(null);
+        return undefined;
       })
       .catch((err) => {
         setToday(null);
+        setScore(null);
         setTodayError(err instanceof Error ? err.message : "Check-list indisponible.");
       });
   }, [user?.id, user?.role]);
@@ -532,6 +602,7 @@ function HomePage({ user }: { user: Me | null }) {
                         .then((report) => {
                           setToday(report);
                           setConfirmSubmit(false);
+                          return fetchMyScore().then(setScore);
                         })
                         .catch((err) => {
                           setSubmitError(err instanceof Error ? err.message : "Envoi impossible.");
@@ -559,6 +630,7 @@ function HomePage({ user }: { user: Me | null }) {
             </div>
           ) : null}
           {today && today.status !== "draft" ? <p className="submit-done">Bilan envoyé</p> : null}
+          {today && today.status !== "draft" && score ? <ScoreCards summary={score} /> : null}
         </>
       )}
     </section>
@@ -1284,31 +1356,52 @@ function CoachMemberHabitsPage({ user }: { user: Me | null }) {
   const [searchParams] = useSearchParams();
   const [memberName, setMemberName] = useState("");
   const [habits, setHabits] = useState<Habit[]>([]);
-  const [section, setSection] = useState<"toutes" | "attente" | "compte">(
-    searchParams.get("onglet") === "attente" ? "attente" : "toutes",
+  const [section, setSection] = useState<"toutes" | "attente" | "bilan" | "compte">(
+    searchParams.get("onglet") === "attente"
+      ? "attente"
+      : searchParams.get("onglet") === "bilan"
+        ? "bilan"
+        : "toutes",
   );
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   const [resetUrl, setResetUrl] = useState("");
   const [pendingReset, setPendingReset] = useState(false);
+  const [memberScore, setMemberScore] = useState<ScoreSummary | null>(null);
+  const [memberReport, setMemberReport] = useState<MemberReport | null>(null);
+  const initialSectionMemberId = useRef("");
+  const chosenSectionMemberId = useRef("");
 
   useEffect(() => {
     if (!user || user.role !== "coach" || !id) return;
     let cancelled = false;
-    Promise.all([fetchMembers(), fetchMemberHabits(id)])
-      .then(([members, listed]) => {
+    Promise.all([fetchMembers(), fetchMemberHabits(id), fetchMemberScore(id), fetchMemberReport(id)])
+      .then(([members, listed, score, report]) => {
         if (cancelled) return;
         const member = members.find((item) => item.id === id);
         setMemberName(member?.displayName ?? "Membre");
         setHabits(listed);
-        if (searchParams.get("onglet") === "attente" || listed.some((habit) => habit.status === "pending")) {
-          setSection("attente");
+        setMemberScore(score);
+        setMemberReport(report);
+        if (initialSectionMemberId.current !== id && chosenSectionMemberId.current !== id) {
+          initialSectionMemberId.current = id;
+          if (searchParams.get("onglet") === "bilan") {
+            setSection("bilan");
+          } else if (searchParams.get("onglet") === "attente" || listed.some((habit) => habit.status === "pending")) {
+            setSection("attente");
+          } else {
+            setSection("toutes");
+          }
+        } else {
+          initialSectionMemberId.current = id;
         }
         setError("");
       })
       .catch((err) => {
         if (cancelled) return;
         setHabits([]);
+        setMemberScore(null);
+        setMemberReport(null);
         setError(err instanceof Error ? err.message : "Habitudes introuvables.");
       })
       .finally(() => {
@@ -1363,13 +1456,27 @@ function CoachMemberHabitsPage({ user }: { user: Me | null }) {
         options={[
           { id: "toutes", label: "Toutes" },
           { id: "attente", label: "En attente" },
+          { id: "bilan", label: "Bilan" },
           { id: "compte", label: "Compte" },
         ]}
-        onChange={(next) => setSection(next as "toutes" | "attente" | "compte")}
+        onChange={(next) => {
+          chosenSectionMemberId.current = id;
+          setSection(next as "toutes" | "attente" | "bilan" | "compte");
+        }}
       />
       {!ready ? <p>Chargement…</p> : null}
       {error ? <p className="form-error">{error}</p> : null}
-      {section === "compte" ? (
+      {section === "bilan" ? (
+        <>
+          {memberScore ? <ScoreCards summary={memberScore} /> : null}
+          {memberScore && memberScore.score === null ? (
+            <p>
+              Série : {streakLabel(memberScore.streak)}
+            </p>
+          ) : null}
+          {memberReport ? <ReportDetail report={memberReport} /> : null}
+        </>
+      ) : section === "compte" ? (
         <div className="home-actions">
           <p>Restauration de compte : créez un lien pour que cette personne choisisse un nouveau PIN.</p>
           <button type="button" className="primary-button" onClick={onResetPin} disabled={pendingReset}>

@@ -18,3 +18,4 @@ alwaysApply: true
 - PIN haché (argon2), essais limités, cookies httpOnly et Secure. Aucun secret dans Git.
 - Aucune fonctionnalité hors backlog sans me demander.
 - US07 : en plus du score sur 100 et de la série, le membre et son coach voient le bilan en détail (habitudes, saisies, couleurs). Un membre ne voit pas le détail d’un autre. Un coach ne voit que son groupe.
+- US08 : le Bilan s’ouvre sur le jour courant. Liste des jours avec le nom et la date (exemple : vendredi 25 déc. 2026). On peut remonter les jours précédents et faire défiler les jours suivants. Un clic sur un jour ouvre le bilan de ce jour. En haut à droite du bilan, pastille du jour : à temps, en retard ou manqué. Avant d’appliquer cet ajout, je présente d’abord la proposition ; rien n’est codé tant que vous ne l’avez pas vue et acceptée.

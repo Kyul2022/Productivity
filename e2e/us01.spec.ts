@@ -88,7 +88,11 @@ test.describe("US01 invitation", () => {
 
     await resetPage.getByLabel("Téléphone").fill(memberPhone);
     await resetPage.getByLabel("PIN").fill("222222");
+    const loginResponse = resetPage.waitForResponse(
+      (response) => response.url().includes("/api/auth/login") && response.request().method() === "POST",
+    );
     await resetPage.getByRole("button", { name: "Entrer" }).click();
+    expect((await loginResponse).ok()).toBeTruthy();
     await expect(resetPage.getByRole("heading", { name: "Bonjour Membre Reset" })).toBeVisible();
 
     await memberContext.close();

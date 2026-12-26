@@ -90,23 +90,32 @@ test.describe("US02 coach account", () => {
 
     let delayMe = false;
     await page.route("**/api/auth/me", async (route) => {
-      const response = await route.fetch();
-      if (delayMe) {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
+      try {
+        const response = await route.fetch();
+        if (delayMe) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
+        await route.fulfill({ response });
+      } catch {
+        // The page can close while a session refresh is still in flight.
       }
-      await route.fulfill({ response });
     });
 
-    await page.getByRole("link", { name: "Profil" }).click();
-    await expect(page.getByRole("heading", { name: "Profil" })).toBeVisible();
-    delayMe = true;
-    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-    await page.waitForTimeout(200);
-    await page.getByRole("button", { name: "Déconnexion" }).click();
-    await expect(page.getByRole("heading", { name: "Connexion" })).toBeVisible();
-    await page.waitForTimeout(2000);
-    await expect(page.getByRole("heading", { name: "Connexion" })).toBeVisible();
-    expect((await page.request.get("/api/auth/me")).status()).toBe(401);
+    try {
+      await page.getByRole("link", { name: "Profil" }).click();
+      await expect(page.getByRole("heading", { name: "Profil" })).toBeVisible();
+      delayMe = true;
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await page.waitForTimeout(200);
+      await page.getByRole("button", { name: "Déconnexion" }).click();
+      await expect(page.getByRole("heading", { name: "Connexion" })).toBeVisible();
+      await page.waitForTimeout(2000);
+      await expect(page.getByRole("heading", { name: "Connexion" })).toBeVisible();
+      expect((await page.request.get("/api/auth/me")).status()).toBe(401);
+    } finally {
+      delayMe = false;
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
   });
 
   test("U02-X4 keeps the session cookie out of document.cookie", async ({ page }) => {

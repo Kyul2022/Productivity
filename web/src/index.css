@@ -212,6 +212,10 @@ p {
   gap: 12px;
 }
 
+.score-stats {
+  margin: 16px 0;
+}
+
 .stat-card {
   display: flex;
   flex-direction: column;

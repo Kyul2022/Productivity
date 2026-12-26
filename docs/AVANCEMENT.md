@@ -8,6 +8,7 @@ US03 Proposer des habitudes : validée le 26 décembre 2026.
 US04 Valider les habitudes : validée le 26 décembre 2026.
 US05 Saisie du jour : validée le 26 décembre 2026.
 US06 Envoi du bilan : validée le 26 décembre 2026.
+US07 Score et série : validée le 26 décembre 2026.
 
 ## US00
 - Branche : `us/US00`
@@ -49,10 +50,17 @@ US06 Envoi du bilan : validée le 26 décembre 2026.
 - Le membre envoie le bilan du jour. L’heure vient du serveur. Un seul bilan par jour. Après envoi, la check-list est figée.
 - Batterie US00 + US02 + US01 + US03 + US04 + US05 + US06 : réussie
 
+## US07
+- Branche : `us/US07`
+- Après l’envoi, le membre voit le score sur 100 et la série. Le membre et son coach voient le bilan en détail : habitudes, saisies, couleurs.
+- Un membre ne voit pas le détail d’un autre. Un coach ne voit que son groupe.
+- Sur la fiche d’un suivi, l’onglet choisi (Toutes, En attente, Bilan, Compte) reste en place.
+- Batterie US00 + US02 + US01 + US03 + US04 + US05 + US06 + US07 : réussie
+
 ## Notes
 - Un coach par groupe, isolation dès la V1
 - Plusieurs coachs possibles, chacun crée son compte
 - PIN oublié du coach : absent pour l’instant. Proposition acceptée le 26 décembre 2026, pas encore dans le backlog ni développée : code de récupération pour le coach. Pour le membre, le lien créé par le coach est livré dans US01.
 - Prod et pipeline : après fusion sur `main`
-- Détail du bilan côté membre et coach : à discuter au début de US07
-- Prochaine US : US07 Score et série, après accord
+- US08 : avant d’ajouter la liste des jours et la pastille dans Bilan, présenter d’abord la proposition
+- Prochaine US : US08 Tracker, après accord

@@ -267,7 +267,19 @@ export type TodayReport = {
   status: "draft" | "submitted" | "caught_up";
   submittedAt: string | null;
   punctuality: "on_time" | "late" | "missed" | null;
+  score: number | null;
   habits: TodayHabit[];
+};
+
+export type ScoreSummary = {
+  reportDate: string;
+  status: "draft" | "submitted" | "caught_up";
+  score: number | null;
+  streak: number;
+};
+
+export type MemberReport = TodayReport & {
+  member?: { id: string; displayName: string };
 };
 
 export async function fetchTodayReport(): Promise<TodayReport> {
@@ -299,6 +311,28 @@ export async function submitTodayReport(): Promise<TodayReport> {
   });
   if (!response.ok) throw await parseError(response);
   return (await response.json()) as TodayReport;
+}
+
+export async function fetchMyScore(): Promise<ScoreSummary> {
+  const response = await fetch("/api/me/score", { credentials: "include" });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as ScoreSummary;
+}
+
+export async function fetchMemberScore(memberId: string): Promise<ScoreSummary> {
+  const response = await fetch(`/api/members/${encodeURIComponent(memberId)}/score`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as ScoreSummary;
+}
+
+export async function fetchMemberReport(memberId: string): Promise<MemberReport> {
+  const response = await fetch(`/api/members/${encodeURIComponent(memberId)}/reports/today`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as MemberReport;
 }
 
 export async function rejectHabit(habitId: string): Promise<Habit> {

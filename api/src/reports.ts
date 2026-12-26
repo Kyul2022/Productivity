@@ -2,11 +2,18 @@ import type { FastifyInstance } from "fastify";
 import type pg from "pg";
 import type { AppConfig } from "./config.js";
 import { requireUser, writeAudit, type AuthUser } from "./auth.js";
-import { currentInstant, doualaCivilDate, doualaIsoWeekday, habitScheduledOn } from "./clock.js";
+import {
+  currentInstant,
+  doualaCivilDate,
+  doualaIsoWeekday,
+  habitScheduledOn,
+  isoWeekdayOfCivilDate,
+} from "./clock.js";
 import { entryFieldErrors, scoreEntry, validateEntry } from "./entry.js";
 import type { HabitType } from "./habit.js";
 import { canSubmitReport, punctualityForSubmit, reportScore } from "./punctuality.js";
 import { newId } from "./session.js";
+import { currentStreak, type StreakReport } from "./streak.js";
 
 const FORBIDDEN = { error: "forbidden", message: "Action refusée" };
 const NOT_FOUND = { error: "not_found", message: "Introuvable" };
@@ -76,6 +83,47 @@ async function requireMember(
   return user;
 }
 
+async function requireCoach(
+  pool: pg.Pool,
+  config: AppConfig,
+  request: Parameters<typeof requireUser>[2],
+  reply: Parameters<typeof requireUser>[3],
+): Promise<AuthUser | null> {
+  const user = await requireUser(pool, config, request, reply);
+  if (!user) return null;
+  if (user.role !== "coach") {
+    reply.code(403).send(FORBIDDEN);
+    return null;
+  }
+  return user;
+}
+
+async function loadGroupMember(
+  pool: pg.Pool,
+  coach: AuthUser,
+  memberId: string,
+): Promise<{ id: string; display_name: string } | null> {
+  if (!isUuid(memberId)) return null;
+  const member = await pool.query<{
+    id: string;
+    display_name: string;
+    group_id: string;
+    role: string;
+  }>(`SELECT id, display_name, group_id, role FROM users WHERE id = $1`, [memberId]);
+  const row = member.rows[0];
+  if (!row || row.group_id !== coach.groupId || row.role !== "member") {
+    return null;
+  }
+  return { id: row.id, display_name: row.display_name };
+}
+
+function isCivilDate(value: string): boolean {
+  if (!CIVIL_DATE_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+}
+
 async function loadTodayReport(pool: pg.Pool, userId: string, reportDate: string): Promise<ReportRow> {
   const existing = await pool.query<ReportRow>(
     `SELECT id, user_id, report_date::text AS report_date, status, submitted_at, punctuality, score
@@ -120,7 +168,99 @@ function publicReport(report: ReportRow, habits: unknown[]) {
     status: report.status,
     submittedAt: publicSubmittedAt(report.submitted_at),
     punctuality: report.punctuality,
+    score: report.status === "draft" ? null : report.score,
     habits,
+  };
+}
+
+async function loadExistingReport(pool: pg.Pool, userId: string, reportDate: string): Promise<ReportRow | null> {
+  const existing = await pool.query<ReportRow>(
+    `SELECT id, user_id, report_date::text AS report_date, status, submitted_at, punctuality, score
+       FROM daily_reports
+      WHERE user_id = $1 AND report_date = $2`,
+    [userId, reportDate],
+  );
+  return existing.rows[0] ?? null;
+}
+
+async function loadScheduledHabits(pool: pg.Pool, userId: string, reportDate: string): Promise<HabitRow[]> {
+  const weekday = isoWeekdayOfCivilDate(reportDate);
+  const habits = await pool.query<HabitRow>(
+    `SELECT id, user_id, domain, name, type, target_value, unit, target_time,
+            tolerance_minutes, repeat_mode, weekdays, status
+       FROM habits
+      WHERE user_id = $1 AND status = 'active'
+      ORDER BY created_at ASC`,
+    [userId],
+  );
+  return habits.rows.filter((habit) =>
+    habitScheduledOn({ repeatMode: habit.repeat_mode, weekdays: habit.weekdays }, weekday),
+  );
+}
+
+async function loadReportHabits(pool: pg.Pool, userId: string, reportDate: string, report: ReportRow | null) {
+  const scheduled = await loadScheduledHabits(pool, userId, reportDate);
+  const entries = report
+    ? await pool.query<EntryRow>(
+        `SELECT habit_id, quantity_value, time_value, boolean_value, color, points
+           FROM habit_entries
+          WHERE report_id = $1`,
+        [report.id],
+      )
+    : { rows: [] as EntryRow[] };
+  const byHabit = new Map(entries.rows.map((row) => [row.habit_id, row]));
+  return scheduled.map((habit) => {
+    const entry = byHabit.get(habit.id);
+    return {
+      id: habit.id,
+      domain: habit.domain,
+      name: habit.name,
+      type: habit.type,
+      targetValue: habit.target_value === null ? null : Number(habit.target_value),
+      unit: habit.unit,
+      targetTime: habit.target_time,
+      toleranceMinutes: habit.tolerance_minutes,
+      entry: entry ? publicEntry(entry) : null,
+    };
+  });
+}
+
+async function loadStreakReports(pool: pg.Pool, userId: string): Promise<StreakReport[]> {
+  const rows = await pool.query<{
+    report_date: string;
+    status: StreakReport["status"];
+    punctuality: StreakReport["punctuality"];
+  }>(
+    `SELECT report_date::text AS report_date, status, punctuality
+       FROM daily_reports
+      WHERE user_id = $1`,
+    [userId],
+  );
+  return rows.rows.map((row) => ({
+    reportDate: row.report_date,
+    status: row.status,
+    punctuality: row.punctuality,
+  }));
+}
+
+async function scorePayload(pool: pg.Pool, userId: string, today: string) {
+  const report = await loadExistingReport(pool, userId, today);
+  const streak = currentStreak(await loadStreakReports(pool, userId), today);
+  return {
+    reportDate: today,
+    status: report?.status ?? "draft",
+    score: report && report.status !== "draft" ? report.score : null,
+    streak,
+  };
+}
+
+function emptyDraftReport(reportDate: string) {
+  return {
+    reportDate,
+    status: "draft" as const,
+    submittedAt: null,
+    punctuality: null,
+    score: null,
   };
 }
 
@@ -349,5 +489,70 @@ export async function registerReports(
         };
       }),
     );
+  });
+
+  app.get("/api/me/score", async (request, reply) => {
+    const member = await requireMember(pool, config, request, reply);
+    if (!member) return;
+    const today = doualaCivilDate(currentInstant(config, request));
+    return scorePayload(pool, member.id, today);
+  });
+
+  app.get("/api/members/:id/score", async (request, reply) => {
+    const coach = await requireCoach(pool, config, request, reply);
+    if (!coach) return;
+    const member = await loadGroupMember(pool, coach, (request.params as { id: string }).id);
+    if (!member) {
+      return reply.code(404).send(NOT_FOUND);
+    }
+    const today = doualaCivilDate(currentInstant(config, request));
+    return {
+      member: { id: member.id, displayName: member.display_name },
+      ...(await scorePayload(pool, member.id, today)),
+    };
+  });
+
+  async function sendMemberReport(
+    reply: Parameters<typeof requireUser>[3],
+    userId: string,
+    reportDate: string,
+    today: string,
+  ) {
+    if (!isCivilDate(reportDate) || reportDate > today) {
+      return reply.code(404).send(NOT_FOUND);
+    }
+    const report = await loadExistingReport(pool, userId, reportDate);
+    const habits = await loadReportHabits(pool, userId, reportDate, report);
+    if (!report) {
+      return { ...emptyDraftReport(reportDate), habits };
+    }
+    return publicReport(report, habits);
+  }
+
+  app.get("/api/reports/:date", async (request, reply) => {
+    const member = await requireMember(pool, config, request, reply);
+    if (!member) return;
+    const dateParam = (request.params as { date: string }).date;
+    const today = doualaCivilDate(currentInstant(config, request));
+    const reportDate = dateParam === "today" ? today : dateParam;
+    return sendMemberReport(reply, member.id, reportDate, today);
+  });
+
+  app.get("/api/members/:id/reports/:date", async (request, reply) => {
+    const coach = await requireCoach(pool, config, request, reply);
+    if (!coach) return;
+    const params = request.params as { id: string; date: string };
+    const member = await loadGroupMember(pool, coach, params.id);
+    if (!member) {
+      return reply.code(404).send(NOT_FOUND);
+    }
+    const today = doualaCivilDate(currentInstant(config, request));
+    const reportDate = params.date === "today" ? today : params.date;
+    const detail = await sendMemberReport(reply, member.id, reportDate, today);
+    if (reply.sent) return;
+    return {
+      member: { id: member.id, displayName: member.display_name },
+      ...(detail as Record<string, unknown>),
+    };
   });
 }
