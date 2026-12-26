@@ -195,6 +195,131 @@ p {
   color: var(--color-text);
 }
 
+.member-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.habit-review {
+  margin-top: 12px;
+}
+
+.home-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  padding: 14px 12px;
+  border: 1px solid #d5deea;
+  border-radius: 14px;
+  text-decoration: none;
+  color: var(--color-text);
+}
+
+.stat-card strong {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.stat-card span {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 0 16px;
+  padding-bottom: 4px;
+}
+
+.filter-chip {
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 10px 8px;
+  white-space: nowrap;
+}
+
+.filter-chip-active {
+  color: var(--color-navy);
+  border-bottom-color: var(--color-navy);
+}
+
+.member-open {
+  text-decoration: none;
+  color: inherit;
+}
+
+.page-with-fab {
+  position: relative;
+  padding-bottom: 72px;
+}
+
+.fab {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--color-navy);
+  color: white;
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.invite-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.invite-sheet-head,
+.habit-row-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.invite-sheet-head p {
+  margin: 0;
+}
+
+.icon-close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-navy);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
 .home-actions {
   display: flex;
   flex-direction: column;

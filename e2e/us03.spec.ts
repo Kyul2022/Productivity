@@ -20,6 +20,7 @@ async function inviteMember(
   memberName: string,
   memberPhone: string,
 ) {
+  await coachPage.getByRole("link", { name: "Groupe" }).click();
   await coachPage.getByRole("button", { name: "Inviter un membre" }).click();
   const url = (await coachPage.locator("code.invite-link").textContent()) ?? "";
   const memberContext = await browser.newContext({
@@ -37,8 +38,13 @@ async function inviteMember(
 }
 
 async function openHabits(memberPage: import("@playwright/test").Page) {
-  await memberPage.getByRole("link", { name: "Habitudes" }).click();
+  await memberPage.getByRole("link", { name: "Habitudes", exact: true }).click();
   await expect(memberPage.getByRole("heading", { name: "Mes habitudes" })).toBeVisible();
+}
+
+async function startNewHabit(memberPage: import("@playwright/test").Page) {
+  await memberPage.getByRole("button", { name: "Nouvelle habitude" }).click();
+  await expect(memberPage.getByLabel("Que voulez-vous suivre ?")).toBeVisible();
 }
 
 test.describe("US03 propose habits", () => {
@@ -47,6 +53,7 @@ test.describe("US03 propose habits", () => {
     const { memberContext, memberPage } = await inviteMember(page, browser, "Membre Habitudes", uniquePhone());
 
     await openHabits(memberPage);
+    await startNewHabit(memberPage);
 
     await memberPage.getByLabel("Que voulez-vous suivre ?").fill("Boire de l'eau");
     await memberPage.getByRole("button", { name: "Santé" }).click();
@@ -56,12 +63,14 @@ test.describe("US03 propose habits", () => {
     await memberPage.getByRole("button", { name: "Proposer au coach" }).click();
     await expect(memberPage.locator(".habit-name", { hasText: "Boire de l'eau" })).toBeVisible();
 
+    await startNewHabit(memberPage);
     await memberPage.getByLabel("Que voulez-vous suivre ?").fill("Coucher");
     await memberPage.getByRole("button", { name: "Une heure" }).click();
     await memberPage.getByLabel("Heure visée").fill("23:00");
     await memberPage.getByRole("button", { name: "Proposer au coach" }).click();
     await expect(memberPage.locator(".habit-name", { hasText: "Coucher" })).toBeVisible();
 
+    await startNewHabit(memberPage);
     await memberPage.getByLabel("Que voulez-vous suivre ?").fill("Prière");
     await memberPage.getByRole("button", { name: "Foi" }).click();
     await memberPage.getByRole("button", { name: "Oui ou non" }).click();
@@ -77,6 +86,7 @@ test.describe("US03 propose habits", () => {
     const { memberContext, memberPage } = await inviteMember(page, browser, "Membre École", uniquePhone());
 
     await openHabits(memberPage);
+    await startNewHabit(memberPage);
     await memberPage.getByLabel("Que voulez-vous suivre ?").fill("Laisser les enfants à l'école");
     await memberPage.getByRole("button", { name: "Famille" }).click();
     await memberPage.getByRole("button", { name: "Oui ou non" }).click();
@@ -110,6 +120,7 @@ test.describe("US03 propose habits", () => {
     const { memberContext, memberPage } = await inviteMember(page, browser, "Membre Script", uniquePhone());
 
     await openHabits(memberPage);
+    await startNewHabit(memberPage);
     await memberPage.getByLabel("Que voulez-vous suivre ?").fill("<script>alert(1)</script>");
     await memberPage.getByRole("button", { name: "Oui ou non" }).click();
     await memberPage.getByRole("button", { name: "Proposer au coach" }).click();

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   acceptJoinInvitation,
   acceptPinReset,
@@ -7,13 +7,17 @@ import {
   createHabit,
   createInvitation,
   createPinReset,
+  deleteHabit,
   fetchHabits,
   fetchInvitation,
   fetchMe,
+  fetchMemberHabits,
   fetchMembers,
   login,
   logout,
   registerCoach,
+  rejectHabit,
+  validateHabit,
   type GroupMember,
   type Habit,
   type Me,
@@ -37,7 +41,11 @@ function Shell({ user, children }: { user: Me | null; children: ReactNode }) {
             <NavLink className={({ isActive }) => (isActive ? "app-tab app-tab-active" : "app-tab")} to="/habitudes">
               Habitudes
             </NavLink>
-          ) : null}
+          ) : (
+            <NavLink className={({ isActive }) => (isActive ? "app-tab app-tab-active" : "app-tab")} to="/groupe">
+              Groupe
+            </NavLink>
+          )}
           <NavLink className={({ isActive }) => (isActive ? "app-tab app-tab-active" : "app-tab")} to="/profil">
             Profil
           </NavLink>
@@ -271,35 +279,35 @@ function LoginPage({
   );
 }
 
-function InviteLinkCard({ url, label }: { url: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
-
+function FilterBar({
+  value,
+  options,
+  onChange,
+}: {
+  value: string;
+  options: Array<{ id: string; label: string }>;
+  onChange: (id: string) => void;
+}) {
   return (
-    <div>
-      <p>{label}</p>
-      <code className="invite-link">{url}</code>
-      <button type="button" className="secondary-button" onClick={copyLink}>
-        {copied ? "Lien copié" : "Copier le lien"}
-      </button>
+    <div className="filter-bar" role="tablist" aria-label="Filtres">
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          role="tab"
+          aria-selected={value === option.id}
+          className={value === option.id ? "filter-chip filter-chip-active" : "filter-chip"}
+          onClick={() => onChange(option.id)}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }
 
 function HomePage({ user }: { user: Me | null }) {
-  const [pending, setPending] = useState(false);
-  const [inviteUrl, setInviteUrl] = useState("");
-  const [resetUrl, setResetUrl] = useState("");
   const [members, setMembers] = useState<GroupMember[]>([]);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!user || user.role !== "coach") return;
@@ -312,9 +320,107 @@ function HomePage({ user }: { user: Me | null }) {
     return <Navigate to="/connexion" replace />;
   }
 
+  const pendingHabits = members.reduce((total, member) => total + (member.pendingHabitCount ?? 0), 0);
+  const pendingMembers = members.filter((member) => member.pendingHabitCount > 0);
+  const pendingHref =
+    pendingMembers.length === 1 ? `/membres/${pendingMembers[0].id}?onglet=attente` : "/en-attente";
+
+  return (
+    <section className="hero-card">
+      <img className="brand-icon" src="/achieve-icon.svg" alt="" />
+      <h1>Bonjour {user.displayName}</h1>
+      {user.role === "coach" ? (
+        <div className="home-stats">
+          <Link className="stat-card" to="/groupe">
+            <strong>{members.length}</strong>
+            <span>{members.length === 1 ? "personne à suivre" : "personnes à suivre"}</span>
+          </Link>
+          <Link className="stat-card" to={pendingHref}>
+            <strong>{pendingHabits}</strong>
+            <span>{pendingHabits === 1 ? "habitude en attente" : "habitudes en attente"}</span>
+          </Link>
+        </div>
+      ) : (
+        <div className="home-stats">
+          <Link className="stat-card" to="/habitudes">
+            <strong>Habitudes</strong>
+            <span>Voir et proposer ce que vous suivez</span>
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PendingPage({ user }: { user: Me | null }) {
+  const [members, setMembers] = useState<GroupMember[]>([]);
+
+  useEffect(() => {
+    if (!user || user.role !== "coach") return;
+    fetchMembers()
+      .then(setMembers)
+      .catch(() => setMembers([]));
+  }, [user]);
+
+  if (!user) {
+    return <Navigate to="/connexion" replace />;
+  }
+  if (user.role !== "coach") {
+    return <Navigate to="/accueil" replace />;
+  }
+
+  const pendingMembers = members.filter((member) => member.pendingHabitCount > 0);
+
+  return (
+    <section className="hero-card">
+      <h1>En attente</h1>
+      {pendingMembers.length > 0 ? (
+        <ul className="member-list">
+          {pendingMembers.map((member) => (
+            <li key={member.id}>
+              <Link className="member-row member-open" to={`/membres/${member.id}?onglet=attente`}>
+                <p className="member-name">{member.displayName}</p>
+                <p className="habit-meta">
+                  {member.pendingHabitCount === 1
+                    ? "1 habitude à valider"
+                    : `${member.pendingHabitCount} habitudes à valider`}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Aucune habitude en attente.</p>
+      )}
+    </section>
+  );
+}
+
+function GroupPage({ user }: { user: Me | null }) {
+  const [members, setMembers] = useState<GroupMember[]>([]);
+  const [inviteUrl, setInviteUrl] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!user || user.role !== "coach") return;
+    fetchMembers()
+      .then(setMembers)
+      .catch(() => setMembers([]));
+  }, [user]);
+
+  if (!user) {
+    return <Navigate to="/connexion" replace />;
+  }
+  if (user.role !== "coach") {
+    return <Navigate to="/accueil" replace />;
+  }
+
   async function onInvite() {
     setPending(true);
     setError("");
+    setCopied(false);
     try {
       const invitation = await createInvitation();
       setInviteUrl(invitation.url);
@@ -325,60 +431,64 @@ function HomePage({ user }: { user: Me | null }) {
     }
   }
 
-  async function onResetPin(memberId: string) {
-    setPending(true);
-    setError("");
+  async function copyInvite() {
     try {
-      const invitation = await createPinReset(memberId);
-      setResetUrl(invitation.url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Réinitialisation impossible.");
-    } finally {
-      setPending(false);
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopied(true);
+    } catch {
+      setError("Copie impossible. Sélectionnez le lien.");
     }
   }
 
+  function closeInvite() {
+    setInviteUrl("");
+    setCopied(false);
+  }
+
   return (
-    <section className="hero-card">
-      <img className="brand-icon" src="/achieve-icon.svg" alt="" />
-      <h1>Bonjour {user.displayName}</h1>
-      <p>
-        {user.role === "coach"
-          ? "Invitez un membre de votre groupe, ou réinitialisez son PIN."
-          : "Proposez vos habitudes. Elles restent en attente jusqu'à validation par le coach."}
-      </p>
-      {user.role === "member" ? (
-        <p>Ouvrez Habitudes pour proposer ce que vous voulez suivre.</p>
-      ) : null}
-      {user.role === "coach" ? (
-        <div className="home-actions">
-          <button type="button" className="primary-button" onClick={onInvite} disabled={pending}>
-            Inviter un membre
+    <section className="hero-card page-with-fab">
+      <h1>Groupe</h1>
+      {members.length > 0 ? (
+        <ul className="member-list">
+          {members.map((member) => (
+            <li key={member.id}>
+              <Link
+                className="member-row member-open"
+                to={member.pendingHabitCount > 0 ? `/membres/${member.id}?onglet=attente` : `/membres/${member.id}`}
+              >
+                <p className="member-name">{member.displayName}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Aucun suivi pour l'instant.</p>
+      )}
+      {error ? <p className="form-error">{error}</p> : null}
+      {inviteUrl ? (
+        <div className="invite-sheet">
+          <div className="invite-sheet-head">
+            <p>Envoyez ce lien. Il expire dans 7 jours.</p>
+            <button type="button" className="icon-close" aria-label="Fermer" onClick={closeInvite}>
+              ×
+            </button>
+          </div>
+          <code className="invite-link">{inviteUrl}</code>
+          <button type="button" className="primary-button" onClick={copyInvite}>
+            {copied ? "Lien copié" : "Copier le lien"}
           </button>
-          {inviteUrl ? <InviteLinkCard url={inviteUrl} label="Envoyez ce lien au membre. Il expire dans 7 jours." /> : null}
-          {members.length > 0 ? (
-            <ul className="member-list">
-              {members.map((member) => (
-                <li className="member-row" key={member.id}>
-                  <p className="member-name">{member.displayName}</p>
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={() => onResetPin(member.id)}
-                    disabled={pending}
-                  >
-                    Réinitialiser le PIN
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {resetUrl ? (
-            <InviteLinkCard url={resetUrl} label="Envoyez ce lien au membre pour qu'il choisisse un nouveau PIN." />
-          ) : null}
-          {error ? <p className="form-error">{error}</p> : null}
         </div>
-      ) : null}
+      ) : (
+        <button
+          type="button"
+          className="fab"
+          aria-label="Inviter un membre"
+          onClick={onInvite}
+          disabled={pending}
+        >
+          +
+        </button>
+      )}
     </section>
   );
 }
@@ -419,6 +529,12 @@ function ProfilePage({
         {user.displayName}
         <br />
         {user.role === "coach" ? "Coach du groupe" : "Membre du groupe"}
+        {user.role === "member" && user.mentorName ? (
+          <>
+            <br />
+            Mentor : {user.mentorName}
+          </>
+        ) : null}
       </p>
       {error ? <p className="form-error">{error}</p> : null}
       <button type="button" className="secondary-button" onClick={onLogout} disabled={pending}>
@@ -440,7 +556,9 @@ function habitSummary(habit: Habit): string {
     return `${habit.targetValue ?? ""} ${habit.unit ?? ""}`.trim();
   }
   if (habit.type === "time") {
-    return habit.targetTime ?? "";
+    const time = habit.targetTime ?? "";
+    if (habit.toleranceMinutes === null) return time;
+    return `${time} · tolérance ${habit.toleranceMinutes} min`;
   }
   return "Oui / non";
 }
@@ -477,6 +595,8 @@ function HabitsPage({ user }: { user: Me | null }) {
   const [fieldErrors, setFieldErrors] = useState<HabitFieldErrors>({});
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [filter, setFilter] = useState<"validees" | "attente" | "rejetees">("validees");
 
   const domain = domainChoice === "Autre" ? customDomain : domainChoice;
 
@@ -538,6 +658,8 @@ function HabitsPage({ user }: { user: Me | null }) {
       setUnit("");
       setTargetTime("");
       setCustomDomain("");
+      setCreating(false);
+      setFilter("attente");
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
         setFieldErrors(err.fields);
@@ -549,9 +671,38 @@ function HabitsPage({ user }: { user: Me | null }) {
     }
   }
 
+  const visibleHabits = habits.filter((habit) => {
+    if (filter === "validees") return habit.status === "active";
+    if (filter === "attente") return habit.status === "pending";
+    return habit.status === "rejected";
+  });
+
+  async function onDelete(habitId: string) {
+    setError("");
+    try {
+      await deleteHabit(habitId);
+      setHabits((current) => current.filter((habit) => habit.id !== habitId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Suppression impossible.");
+    }
+  }
+
   return (
-    <section className="hero-card">
+    <section className="hero-card page-with-fab">
       <h1>Mes habitudes</h1>
+      {!creating ? (
+        <FilterBar
+          value={filter}
+          options={[
+            { id: "validees", label: "Validées" },
+            { id: "attente", label: "En attente" },
+            { id: "rejetees", label: "Rejetées" },
+          ]}
+          onChange={(id) => setFilter(id as "validees" | "attente" | "rejetees")}
+        />
+      ) : null}
+      {creating ? (
+        <>
       <p>Dites ce que vous voulez suivre. Exemple : boire 1 litre d'eau, ou laisser les enfants à l'école.</p>
       <form className="stack-form" onSubmit={onSubmit} noValidate>
         <label className="field">
@@ -709,24 +860,339 @@ function HabitsPage({ user }: { user: Me | null }) {
         <button type="submit" className="primary-button" disabled={pending}>
           Proposer au coach
         </button>
+        <button type="button" className="secondary-button" onClick={() => setCreating(false)}>
+          Annuler
+        </button>
       </form>
-      {habits.length > 0 ? (
+        </>
+      ) : visibleHabits.length > 0 ? (
         <ul className="habit-list">
-          {habits.map((habit) => (
+          {visibleHabits.map((habit) => (
             <li className="habit-row" key={habit.id}>
-              <p className="habit-domain">{habit.domain}</p>
-              <p className="habit-name">{habit.name}</p>
-              <p className="habit-meta">
-                {habitSummary(habit)} · {scheduleLabel(habit)} · {statusLabel(habit.status)}
-              </p>
+              <div className="habit-row-head">
+                <div>
+                  <p className="habit-domain">{habit.domain}</p>
+                  <p className="habit-name">{habit.name}</p>
+                  <p className="habit-meta">
+                    {habitSummary(habit)} · {scheduleLabel(habit)} · {statusLabel(habit.status)}
+                  </p>
+                </div>
+                {habit.status === "rejected" ? (
+                  <button
+                    type="button"
+                    className="icon-close"
+                    aria-label={`Supprimer ${habit.name}`}
+                    onClick={() => onDelete(habit.id)}
+                  >
+                    ×
+                  </button>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
       ) : (
-        <p>Aucune habitude pour l'instant.</p>
+        <p>
+          {filter === "validees"
+            ? "Aucune habitude validée."
+            : filter === "attente"
+              ? "Aucune habitude en attente."
+              : "Aucune habitude rejetée."}
+        </p>
+      )}
+      {error && !creating ? <p className="form-error">{error}</p> : null}
+      {!creating ? (
+        <button
+          type="button"
+          className="fab"
+          aria-label="Nouvelle habitude"
+          onClick={() => setCreating(true)}
+        >
+          +
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
+function CoachHabitCard({
+  habit,
+  onUpdated,
+  review = false,
+}: {
+  habit: Habit;
+  onUpdated: (habit: Habit) => void;
+  review?: boolean;
+}) {
+  const [targetValue, setTargetValue] = useState(habit.targetValue === null ? "" : String(habit.targetValue));
+  const [unit, setUnit] = useState(habit.unit ?? "");
+  const [targetTime, setTargetTime] = useState(habit.targetTime ?? "");
+  const [toleranceMinutes, setToleranceMinutes] = useState(
+    habit.toleranceMinutes === null ? "30" : String(habit.toleranceMinutes),
+  );
+  const [fieldErrors, setFieldErrors] = useState<HabitFieldErrors>({});
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function onValidate() {
+    const nextErrors: HabitFieldErrors = {};
+    if (habit.type === "quantity") {
+      const value = Number(targetValue.trim().replace(",", "."));
+      if (!Number.isFinite(value) || value <= 0) {
+        nextErrors.targetValue = "L'objectif doit être un nombre supérieur à zéro.";
+      }
+      if (!unit.trim()) {
+        nextErrors.unit = "Indiquez une unité.";
+      }
+    }
+    if (habit.type === "time") {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(targetTime)) {
+        nextErrors.targetTime = "Indiquez une heure au format HH:MM.";
+      }
+      const tolerance = Number(toleranceMinutes.trim());
+      if (!Number.isInteger(tolerance) || tolerance < 0) {
+        nextErrors.toleranceMinutes = "La tolérance doit être un nombre entier de minutes, zéro ou plus.";
+      }
+    }
+    setFieldErrors(nextErrors);
+    setError("");
+    if (Object.keys(nextErrors).length > 0) {
+      return;
+    }
+
+    setPending(true);
+    try {
+      const payload =
+        habit.type === "quantity"
+          ? { targetValue: Number(targetValue.trim().replace(",", ".")), unit: unit.trim() }
+          : habit.type === "time"
+            ? { targetTime, toleranceMinutes: Number(toleranceMinutes.trim()) }
+            : {};
+      onUpdated(await validateHabit(habit.id, payload));
+    } catch (err) {
+      if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
+        setFieldErrors(err.fields);
+      } else {
+        setError(err instanceof Error ? err.message : "Validation impossible.");
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function onReject() {
+    setPending(true);
+    setError("");
+    try {
+      onUpdated(await rejectHabit(habit.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Refus impossible.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <li className="habit-row">
+      <p className="habit-domain">{habit.domain}</p>
+      <p className="habit-name">{habit.name}</p>
+      <p className="habit-meta">
+        {habitSummary(habit)} · {scheduleLabel(habit)} · {statusLabel(habit.status)}
+      </p>
+      {review && habit.status === "pending" ? (
+        <div className="stack-form habit-review">
+          {habit.type === "quantity" ? (
+            <>
+              <label className="field">
+                Objectif
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={targetValue}
+                  onChange={(event) => setTargetValue(event.target.value)}
+                  aria-invalid={fieldErrors.targetValue ? true : undefined}
+                />
+                {fieldErrors.targetValue ? <span className="field-error">{fieldErrors.targetValue}</span> : null}
+              </label>
+              <label className="field">
+                Unité
+                <input
+                  type="text"
+                  value={unit}
+                  onChange={(event) => setUnit(event.target.value)}
+                  aria-invalid={fieldErrors.unit ? true : undefined}
+                />
+                {fieldErrors.unit ? <span className="field-error">{fieldErrors.unit}</span> : null}
+              </label>
+            </>
+          ) : null}
+          {habit.type === "time" ? (
+            <>
+              <label className="field">
+                Heure visée
+                <input
+                  type="time"
+                  value={targetTime}
+                  onChange={(event) => setTargetTime(event.target.value)}
+                  aria-invalid={fieldErrors.targetTime ? true : undefined}
+                />
+                {fieldErrors.targetTime ? <span className="field-error">{fieldErrors.targetTime}</span> : null}
+              </label>
+              <label className="field">
+                Tolérance (minutes)
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={toleranceMinutes}
+                  onChange={(event) => setToleranceMinutes(event.target.value.replace(/[^\d-]/g, ""))}
+                  aria-invalid={fieldErrors.toleranceMinutes ? true : undefined}
+                />
+                {fieldErrors.toleranceMinutes ? (
+                  <span className="field-error">{fieldErrors.toleranceMinutes}</span>
+                ) : null}
+              </label>
+            </>
+          ) : null}
+          {error ? <p className="form-error">{error}</p> : null}
+          <button type="button" className="primary-button" onClick={onValidate} disabled={pending}>
+            Valider
+          </button>
+          <button type="button" className="secondary-button" onClick={onReject} disabled={pending}>
+            Refuser
+          </button>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+function CoachMemberHabitsPage({ user }: { user: Me | null }) {
+  const { id = "" } = useParams();
+  const [searchParams] = useSearchParams();
+  const [memberName, setMemberName] = useState("");
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [section, setSection] = useState<"toutes" | "attente" | "compte">(
+    searchParams.get("onglet") === "attente" ? "attente" : "toutes",
+  );
+  const [error, setError] = useState("");
+  const [ready, setReady] = useState(false);
+  const [resetUrl, setResetUrl] = useState("");
+  const [pendingReset, setPendingReset] = useState(false);
+
+  useEffect(() => {
+    if (!user || user.role !== "coach" || !id) return;
+    let cancelled = false;
+    Promise.all([fetchMembers(), fetchMemberHabits(id)])
+      .then(([members, listed]) => {
+        if (cancelled) return;
+        const member = members.find((item) => item.id === id);
+        setMemberName(member?.displayName ?? "Membre");
+        setHabits(listed);
+        if (searchParams.get("onglet") === "attente" || listed.some((habit) => habit.status === "pending")) {
+          setSection("attente");
+        }
+        setError("");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setHabits([]);
+        setError(err instanceof Error ? err.message : "Habitudes introuvables.");
+      })
+      .finally(() => {
+        if (!cancelled) setReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, id, searchParams]);
+
+  if (!user) {
+    return <Navigate to="/connexion" replace />;
+  }
+  if (user.role !== "coach") {
+    return <Navigate to="/accueil" replace />;
+  }
+
+  function onUpdated(updated: Habit) {
+    setHabits((current) => current.map((habit) => (habit.id === updated.id ? updated : habit)));
+  }
+
+  async function onResetPin() {
+    setPendingReset(true);
+    setError("");
+    try {
+      const invitation = await createPinReset(id);
+      setResetUrl(invitation.url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Réinitialisation impossible.");
+    } finally {
+      setPendingReset(false);
+    }
+  }
+
+  async function copyResetLink() {
+    try {
+      await navigator.clipboard.writeText(resetUrl);
+      setResetUrl("");
+    } catch {
+      setError("Copie impossible. Sélectionnez le lien.");
+    }
+  }
+
+  const pendingHabits = habits.filter((habit) => habit.status === "pending");
+  const visibleHabits = section === "attente" ? pendingHabits : habits;
+
+  return (
+    <section className="hero-card">
+      <h1>{memberName || "Suivi"}</h1>
+      <FilterBar
+        value={section}
+        options={[
+          { id: "toutes", label: "Toutes" },
+          { id: "attente", label: "En attente" },
+          { id: "compte", label: "Compte" },
+        ]}
+        onChange={(next) => setSection(next as "toutes" | "attente" | "compte")}
+      />
+      {!ready ? <p>Chargement…</p> : null}
+      {error ? <p className="form-error">{error}</p> : null}
+      {section === "compte" ? (
+        <div className="home-actions">
+          <p>Restauration de compte : créez un lien pour que cette personne choisisse un nouveau PIN.</p>
+          <button type="button" className="primary-button" onClick={onResetPin} disabled={pendingReset}>
+            Réinitialiser le PIN
+          </button>
+          {resetUrl ? (
+            <div className="invite-sheet">
+              <p>Envoyez ce lien pour un nouveau PIN.</p>
+              <code className="invite-link">{resetUrl}</code>
+              <button type="button" className="secondary-button" onClick={copyResetLink}>
+                Copier le lien
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <>
+          {ready && !error && visibleHabits.length === 0 ? (
+            <p>{section === "attente" ? "Aucune habitude en attente de validation." : "Aucune habitude proposée."}</p>
+          ) : null}
+          {visibleHabits.length > 0 ? (
+            <ul className="habit-list">
+              {visibleHabits.map((habit) => (
+                <CoachHabitCard
+                  key={habit.id}
+                  habit={habit}
+                  onUpdated={onUpdated}
+                  review={section === "attente"}
+                />
+              ))}
+            </ul>
+          ) : null}
+        </>
       )}
       <p className="switch-auth">
-        <Link to="/accueil">Retour à l'accueil</Link>
+        <Link to="/groupe">Retour au groupe</Link>
       </p>
     </section>
   );
@@ -940,7 +1406,10 @@ export function App() {
         <Route path="/inscription" element={<RegisterPage user={user} onLoggedIn={handleLoggedIn} />} />
         <Route path="/connexion" element={<LoginPage user={user} onLoggedIn={handleLoggedIn} />} />
         <Route path="/accueil" element={<HomePage user={user} />} />
+        <Route path="/groupe" element={<GroupPage user={user} />} />
+        <Route path="/en-attente" element={<PendingPage user={user} />} />
         <Route path="/habitudes" element={<HabitsPage user={user} />} />
+        <Route path="/membres/:id" element={<CoachMemberHabitsPage user={user} />} />
         <Route path="/profil" element={<ProfilePage user={user} onLoggedOut={handleLoggedOut} />} />
         <Route
           path="/invitation/:token"

@@ -7,6 +7,7 @@ export type HabitFieldErrors = {
   targetTime?: string;
   repeatMode?: string;
   weekdays?: string;
+  toleranceMinutes?: string;
 };
 
 export type HabitDraft = {

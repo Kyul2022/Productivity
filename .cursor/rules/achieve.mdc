@@ -13,6 +13,7 @@ alwaysApply: true
 - Une US à la fois, dans l'ordre des dépendances. Rien sur main ni en prod sans « US validée ».
 - « US validée » : mets à jour docs/AVANCEMENT.md, commite, fusionne, pousse, suis le pipeline, puis conseille une nouvelle discussion.
 - Interface en français, code en anglais. Mobile d'abord.
+- Police, design et UI/UX : suis `.cursor/rules/design-ui.mdc`. Ne les change pas sans demande.
 - Heures en UTC, règles en Africa/Douala côté serveur. Droits vérifiés par l'API.
 - PIN haché (argon2), essais limités, cookies httpOnly et Secure. Aucun secret dans Git.
 - Aucune fonctionnalité hors backlog sans me demander.

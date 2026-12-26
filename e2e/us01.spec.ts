@@ -20,6 +20,7 @@ test.describe("US01 invitation", () => {
     const memberPhone = uniquePhone();
     await registerCoach(page, "Coach Invite", coachPhone, "123456");
 
+    await page.getByRole("link", { name: "Groupe" }).click();
     await page.getByRole("button", { name: "Inviter un membre" }).click();
     const link = page.locator("code.invite-link");
     await expect(link).toBeVisible();
@@ -48,6 +49,7 @@ test.describe("US01 invitation", () => {
     const coachPhone = uniquePhone();
     const memberPhone = uniquePhone();
     await registerCoach(page, "Coach Reset", coachPhone, "123456");
+    await page.getByRole("link", { name: "Groupe" }).click();
     await page.getByRole("button", { name: "Inviter un membre" }).click();
     const joinUrl = (await page.locator("code.invite-link").textContent()) ?? "";
 
@@ -64,6 +66,9 @@ test.describe("US01 invitation", () => {
     await expect(memberPage.getByRole("heading", { name: "Bonjour Membre Reset" })).toBeVisible();
 
     await page.reload();
+    await page.getByRole("link", { name: "Groupe" }).click();
+    await page.getByRole("link", { name: "Membre Reset" }).click();
+    await page.getByRole("tab", { name: "Compte" }).click();
     await page.getByRole("button", { name: "Réinitialiser le PIN" }).click();
     const resetUrl = (await page.locator("code.invite-link").last().textContent()) ?? "";
 

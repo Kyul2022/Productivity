@@ -62,6 +62,25 @@ export function publicUser(user: AuthUser) {
   };
 }
 
+export async function publicProfile(pool: pg.Pool, user: AuthUser) {
+  const profile = publicUser(user);
+  if (user.role !== "member") {
+    return profile;
+  }
+
+  const coach = await pool.query<{ display_name: string }>(
+    `SELECT u.display_name
+       FROM groups g
+       JOIN users u ON u.id = g.coach_id
+      WHERE g.id = $1`,
+    [user.groupId],
+  );
+  return {
+    ...profile,
+    mentorName: coach.rows[0]?.display_name ?? null,
+  };
+}
+
 function mapUser(row: UserRow): AuthUser {
   return {
     id: row.id,
@@ -232,7 +251,7 @@ export async function registerAuth(app: FastifyInstance, pool: pg.Pool, config: 
     };
     await writeAudit(pool, coachId, "coach_registered");
     await openSession(pool, config, reply, user);
-    return reply.code(201).send(publicUser(user));
+    return reply.code(201).send(await publicProfile(pool, user));
   });
 
   app.post("/api/auth/login", async (request, reply) => {
@@ -270,7 +289,7 @@ export async function registerAuth(app: FastifyInstance, pool: pg.Pool, config: 
     await recordAttempt(pool, phone, ip, true);
     await writeAudit(pool, row.id, "login_succeeded");
     await openSession(pool, config, reply, mapUser(row));
-    return publicUser(mapUser(row));
+    return publicProfile(pool, mapUser(row));
   });
 
   app.post("/api/auth/logout", async (request, reply) => {
@@ -291,7 +310,7 @@ export async function registerAuth(app: FastifyInstance, pool: pg.Pool, config: 
   app.get("/api/auth/me", async (request, reply) => {
     const user = await requireUser(pool, config, request, reply);
     if (!user) return;
-    return publicUser(user);
+    return publicProfile(pool, user);
   });
 
   app.get("/api/groups/:id", async (request, reply) => {

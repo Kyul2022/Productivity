@@ -4,6 +4,7 @@ export type Me = {
   role: "coach" | "member";
   status: string;
   group: { id: string };
+  mentorName?: string | null;
 };
 
 export type FieldErrors = {
@@ -18,6 +19,7 @@ export type FieldErrors = {
   targetTime?: string;
   repeatMode?: string;
   weekdays?: string;
+  toleranceMinutes?: string;
 };
 
 export class ApiError extends Error {
@@ -93,6 +95,7 @@ export type GroupMember = {
   id: string;
   displayName: string;
   status: string;
+  pendingHabitCount: number;
 };
 
 export async function createInvitation(): Promise<InvitationLink> {
@@ -166,9 +169,17 @@ export type Habit = {
   targetValue: number | null;
   unit: string | null;
   targetTime: string | null;
+  toleranceMinutes: number | null;
   repeatMode: "daily" | "weekdays";
   weekdays: number[];
   status: "pending" | "active" | "rejected" | "archived";
+};
+
+export type HabitAdjustmentPayload = {
+  targetValue?: number;
+  unit?: string;
+  targetTime?: string;
+  toleranceMinutes?: number;
 };
 
 export type HabitPayload = {
@@ -195,6 +206,45 @@ export async function createHabit(payload: HabitPayload): Promise<Habit> {
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as Habit;
+}
+
+export async function fetchMemberHabits(memberId: string): Promise<Habit[]> {
+  const response = await fetch(`/api/members/${encodeURIComponent(memberId)}/habits`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw await parseError(response);
+  const body = (await response.json()) as { habits: Habit[] };
+  return body.habits;
+}
+
+export async function validateHabit(habitId: string, payload: HabitAdjustmentPayload = {}): Promise<Habit> {
+  const response = await fetch(`/api/habits/${encodeURIComponent(habitId)}/validate`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as Habit;
+}
+
+export async function deleteHabit(habitId: string): Promise<void> {
+  const response = await fetch(`/api/habits/${encodeURIComponent(habitId)}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  if (!response.ok) throw await parseError(response);
+}
+
+export async function rejectHabit(habitId: string): Promise<Habit> {
+  const response = await fetch(`/api/habits/${encodeURIComponent(habitId)}/reject`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
   });
   if (!response.ok) throw await parseError(response);
   return (await response.json()) as Habit;

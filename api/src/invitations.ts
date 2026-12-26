@@ -3,7 +3,7 @@ import type pg from "pg";
 import type { AppConfig } from "./config.js";
 import {
   openSession,
-  publicUser,
+  publicProfile,
   requireUser,
   writeAudit,
   type AuthUser,
@@ -51,6 +51,7 @@ type MemberRow = {
   id: string;
   display_name: string;
   status: "invited" | "active" | "withdrawn";
+  pending_habit_count: string | number;
 };
 
 async function requireCoach(
@@ -196,7 +197,7 @@ export async function registerInvitations(
         };
         await writeAudit(pool, row.id, "pin_reset");
         reply.clearCookie(SESSION_COOKIE, sessionCookieOptions());
-        return reply.code(200).send(publicUser(user));
+        return reply.code(200).send(await publicProfile(pool, user));
       }
 
       const fieldErrors = coachRegistrationFieldErrors(body);
@@ -245,7 +246,7 @@ export async function registerInvitations(
       };
       await writeAudit(pool, memberId, "invitation_accepted");
       await openSession(pool, config, reply, user);
-      return reply.code(201).send(publicUser(user));
+      return reply.code(201).send(await publicProfile(pool, user));
     } catch (error) {
       try {
         await client.query("ROLLBACK");
@@ -263,11 +264,17 @@ export async function registerInvitations(
     if (!coach) return;
 
     const members = await pool.query<MemberRow>(
-      `SELECT id, display_name, status
-         FROM users
-        WHERE group_id = $1
-          AND role = 'member'
-        ORDER BY display_name ASC, created_at ASC`,
+      `SELECT u.id, u.display_name, u.status,
+              COALESCE((
+                SELECT count(*)::int
+                  FROM habits h
+                 WHERE h.user_id = u.id
+                   AND h.status = 'pending'
+              ), 0) AS pending_habit_count
+         FROM users u
+        WHERE u.group_id = $1
+          AND u.role = 'member'
+        ORDER BY u.display_name ASC, u.created_at ASC`,
       [coach.groupId],
     );
     return {
@@ -275,6 +282,7 @@ export async function registerInvitations(
         id: row.id,
         displayName: row.display_name,
         status: row.status,
+        pendingHabitCount: Number(row.pending_habit_count),
       })),
     };
   });

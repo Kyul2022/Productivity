@@ -58,7 +58,39 @@ export const HABIT_FIELD_MESSAGES = {
   targetTime: "Indiquez une heure au format HH:MM.",
   repeatMode: "Choisissez tous les jours ou certains jours.",
   weekdays: "Choisissez au moins un jour.",
+  toleranceMinutes: "La tolérance doit être un nombre entier de minutes, zéro ou plus.",
 } as const;
+
+export type HabitStatus = "pending" | "active" | "rejected" | "archived";
+
+export type HabitAdjustmentInput = {
+  targetValue?: unknown;
+  unit?: unknown;
+  targetTime?: unknown;
+  toleranceMinutes?: unknown;
+};
+
+export type HabitAdjustmentErrors = {
+  targetValue?: string;
+  unit?: string;
+  targetTime?: string;
+  toleranceMinutes?: string;
+};
+
+export type CurrentHabitValues = {
+  type: HabitType;
+  targetValue: number | null;
+  unit: string | null;
+  targetTime: string | null;
+  toleranceMinutes: number | null;
+};
+
+export type AdjustedHabit = {
+  targetValue: number | null;
+  unit: string | null;
+  targetTime: string | null;
+  toleranceMinutes: number | null;
+};
 
 export function isHabitType(value: unknown): value is HabitType {
   return typeof value === "string" && (HABIT_TYPES as readonly string[]).includes(value);
@@ -171,5 +203,108 @@ export function validateHabit(input: HabitInput): ValidHabit | null {
     toleranceMinutes: type === "time" ? DEFAULT_TIME_TOLERANCE_MINUTES : null,
     repeatMode,
     weekdays: repeatMode === "weekdays" ? (normalizeWeekdays(input.weekdays) as number[]) : ALL_WEEKDAYS,
+  };
+}
+
+export function isChecklistHabit(status: unknown): boolean {
+  return status === "active";
+}
+
+export function habitsForChecklist<T extends { status: string }>(habits: T[]): T[] {
+  return habits.filter((habit) => isChecklistHabit(habit.status));
+}
+
+export function parseToleranceMinutes(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isInteger(value) && value >= 0 ? value : null;
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value.trim());
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
+  }
+  return null;
+}
+
+export function resolveTimeTolerance(value: unknown): number | null {
+  if (value === undefined || value === null || value === "") {
+    return DEFAULT_TIME_TOLERANCE_MINUTES;
+  }
+  return parseToleranceMinutes(value);
+}
+
+function isOmitted(value: unknown): boolean {
+  return value === undefined || value === null || value === "";
+}
+
+export function habitAdjustmentFieldErrors(
+  current: CurrentHabitValues,
+  input: HabitAdjustmentInput,
+): HabitAdjustmentErrors {
+  const errors: HabitAdjustmentErrors = {};
+
+  if (current.type === "quantity") {
+    if (!isOmitted(input.targetValue) && parsePositiveNumber(input.targetValue) === null) {
+      errors.targetValue = HABIT_FIELD_MESSAGES.targetValue;
+    }
+    if (!isOmitted(input.unit)) {
+      const unit = typeof input.unit === "string" ? input.unit.trim() : "";
+      if (!unit) {
+        errors.unit = HABIT_FIELD_MESSAGES.unit;
+      } else if (unit.length > MAX_HABIT_UNIT_LENGTH) {
+        errors.unit = HABIT_FIELD_MESSAGES.unitTooLong;
+      }
+    }
+  }
+
+  if (current.type === "time") {
+    if (!isOmitted(input.targetTime) && !normalizeTargetTime(input.targetTime)) {
+      errors.targetTime = HABIT_FIELD_MESSAGES.targetTime;
+    }
+    if (!isOmitted(input.toleranceMinutes) && parseToleranceMinutes(input.toleranceMinutes) === null) {
+      errors.toleranceMinutes = HABIT_FIELD_MESSAGES.toleranceMinutes;
+    }
+  }
+
+  return errors;
+}
+
+export function applyHabitAdjustment(
+  current: CurrentHabitValues,
+  input: HabitAdjustmentInput,
+): AdjustedHabit | null {
+  const errors = habitAdjustmentFieldErrors(current, input);
+  if (Object.keys(errors).length > 0) {
+    return null;
+  }
+
+  if (current.type === "quantity") {
+    return {
+      targetValue: isOmitted(input.targetValue)
+        ? current.targetValue
+        : parsePositiveNumber(input.targetValue),
+      unit: isOmitted(input.unit) ? current.unit : (input.unit as string).trim(),
+      targetTime: null,
+      toleranceMinutes: null,
+    };
+  }
+
+  if (current.type === "time") {
+    return {
+      targetValue: null,
+      unit: null,
+      targetTime: isOmitted(input.targetTime)
+        ? current.targetTime
+        : normalizeTargetTime(input.targetTime),
+      toleranceMinutes: isOmitted(input.toleranceMinutes)
+        ? (current.toleranceMinutes ?? DEFAULT_TIME_TOLERANCE_MINUTES)
+        : parseToleranceMinutes(input.toleranceMinutes),
+    };
+  }
+
+  return {
+    targetValue: null,
+    unit: null,
+    targetTime: null,
+    toleranceMinutes: null,
   };
 }

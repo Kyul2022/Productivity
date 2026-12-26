@@ -1,0 +1,30 @@
+---
+description: Police, design et logique UI/UX d'Achieve
+alwaysApply: true
+---
+
+# Design et UI/UX Achieve
+
+Avant tout écran, lis `web/src/index.css`, `web/src/App.tsx` et `CREDITS.md`. Ne change pas ce langage visuel sans demande.
+
+## Police
+- Plus Jakarta Sans, auto-hébergée (`@fontsource/plus-jakarta-sans`), graisses 400 / 500 / 600 seulement.
+- Corps 15px / 400. Titre `h1` 1.25rem / 600. Boutons et onglets 500. Pas de graisse 700, pas de texte trop gros ou trop gras.
+- Champs de saisie 16px pour éviter le zoom iPhone.
+
+## Design
+- Mobile d'abord. Fond `#f4f7fb`, texte et navy `#1f3a5f`, muted `#5b6b80`, surface blanche, accent `#3ddc84`.
+- Coquille : logo dans l'en-tête, contenu dans `.hero-card` (max 560px, rayon 20px). Logo et icônes : `brand/`.
+- Boutons, chips, champs : hauteur min. 44px, rayons 12–14px. Bouton principal navy plein ; secondaire contour navy.
+- Barre du bas en **texte seul** : pas d'icônes. Onglet actif navy avec trait haut.
+- Zones sûres (`env(safe-area-inset-*)`). Pas de défilement horizontal. Largeurs 320–1280.
+- Inspiration HabitFlow (MIT), sans copier un produit. Crédit dans `CREDITS.md`.
+
+## Logique UI/UX
+- Interface en français, phrases simples. Une action principale par écran.
+- Connecté : barre du bas **Accueil**, **Habitudes** (membre) ou **Groupe** (coach), **Profil**. Déconnexion uniquement dans Profil.
+- Coach : Accueil = nombre de suivis (ouvre le groupe) et d'habitudes en attente (ouvre la validation). Groupe = liste des suivis, bouton flottant + pour inviter. La feuille d'invitation se ferme avec une croix ; après copie, le bouton indique « Lien copié ». Clic sur un nom : fiche avec Toutes, En attente de validation, Compte (reset PIN).
+- Membre : Habitudes montre la liste avec filtres Validées, En attente, Rejetées. Une habitude rejetée se supprime avec une croix. Bouton flottant + pour ouvrir le formulaire. Profil affiche le nom du mentor.
+- Habitudes : parcours guidé. Nom, domaine en chips, type en cartes (quantité / heure / oui-non), puis objectif. Fréquence : tous les jours ou jours choisis. Liste avec statut « en attente ».
+- Erreurs sous le champ ou sous le formulaire, en français. Clavier `tel` pour le téléphone, numérique pour le PIN.
+- Ne pas surcharger l'accueil. Chaque sujet a sa section.

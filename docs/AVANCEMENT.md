@@ -5,6 +5,7 @@ US00 Socle : validée le 26 décembre 2026.
 US02 Compte coach : validée le 26 décembre 2026.
 US01 Invitation : validée le 26 décembre 2026.
 US03 Proposer des habitudes : validée le 26 décembre 2026.
+US04 Valider les habitudes : validée le 26 décembre 2026.
 
 ## US00
 - Branche : `us/US00`
@@ -29,9 +30,16 @@ US03 Proposer des habitudes : validée le 26 décembre 2026.
 - La liste apparaît « en attente ». La déconnexion est dans Profil, ouvert par la barre du bas.
 - Batterie US00 + US02 + US01 + US03 : réussie
 
+## US04
+- Branche : `us/US04`
+- Le coach valide, ajuste et refuse les habitudes de son groupe. Tolérance d’heure : 30 minutes par défaut.
+- Accueil coach : nombre de suivis et d’habitudes en attente. Groupe, fiche d’un suivi, invitation par bouton flottant.
+- Le membre voit ses habitudes par Validées, En attente et Rejetées, et peut supprimer une habitude rejetée.
+- Batterie US00 + US02 + US01 + US03 + US04 : réussie
+
 ## Notes
 - Un coach par groupe, isolation dès la V1
 - Plusieurs coachs possibles, chacun crée son compte
 - PIN oublié du coach : absent pour l’instant. Proposition acceptée le 26 décembre 2026, pas encore dans le backlog ni développée : code de récupération pour le coach. Pour le membre, le lien créé par le coach est livré dans US01.
 - Prod et pipeline : après fusion sur `main`
-- Prochaine US : US04 Valider les habitudes, après accord
+- Prochaine US : US05 Saisie du jour, après accord
