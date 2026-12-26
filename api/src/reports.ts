@@ -1,10 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import type pg from "pg";
 import type { AppConfig } from "./config.js";
-import { requireUser, type AuthUser } from "./auth.js";
+import { requireUser, writeAudit, type AuthUser } from "./auth.js";
 import { currentInstant, doualaCivilDate, doualaIsoWeekday, habitScheduledOn } from "./clock.js";
 import { entryFieldErrors, scoreEntry, validateEntry } from "./entry.js";
 import type { HabitType } from "./habit.js";
+import { canSubmitReport, punctualityForSubmit, reportScore } from "./punctuality.js";
 import { newId } from "./session.js";
 
 const FORBIDDEN = { error: "forbidden", message: "Action refusée" };
@@ -12,7 +13,10 @@ const NOT_FOUND = { error: "not_found", message: "Introuvable" };
 const INVALID_ENTRY = { error: "invalid_entry", message: "Saisie impossible. Vérifiez les champs." };
 const HABIT_NOT_ACTIVE = { error: "habit_not_active", message: "Cette habitude n'est pas active aujourd'hui." };
 const REPORT_LOCKED = { error: "report_locked", message: "Ce bilan ne peut plus être modifié." };
+const ALREADY_SUBMITTED = { error: "already_submitted", message: "Ce bilan a déjà été envoyé." };
+const WRONG_REPORT_DATE = { error: "wrong_report_date", message: "Seul le bilan du jour peut être envoyé." };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const CIVIL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 type HabitRow = {
   id: string;
@@ -34,6 +38,9 @@ type ReportRow = {
   user_id: string;
   report_date: string | Date;
   status: "draft" | "submitted" | "caught_up";
+  submitted_at: Date | string | null;
+  punctuality: "on_time" | "late" | "missed" | null;
+  score: number | null;
 };
 
 type EntryRow = {
@@ -71,7 +78,7 @@ async function requireMember(
 
 async function loadTodayReport(pool: pg.Pool, userId: string, reportDate: string): Promise<ReportRow> {
   const existing = await pool.query<ReportRow>(
-    `SELECT id, user_id, report_date::text AS report_date, status
+    `SELECT id, user_id, report_date::text AS report_date, status, submitted_at, punctuality, score
        FROM daily_reports
       WHERE user_id = $1 AND report_date = $2`,
     [userId, reportDate],
@@ -83,7 +90,7 @@ async function loadTodayReport(pool: pg.Pool, userId: string, reportDate: string
     const created = await pool.query<ReportRow>(
       `INSERT INTO daily_reports (id, user_id, report_date, status)
        VALUES ($1, $2, $3, 'draft')
-       RETURNING id, user_id, report_date::text AS report_date, status`,
+       RETURNING id, user_id, report_date::text AS report_date, status, submitted_at, punctuality, score`,
       [id, userId, reportDate],
     );
     return created.rows[0];
@@ -91,13 +98,36 @@ async function loadTodayReport(pool: pg.Pool, userId: string, reportDate: string
     const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
     if (code !== "23505") throw error;
     const raced = await pool.query<ReportRow>(
-      `SELECT id, user_id, report_date::text AS report_date, status
+      `SELECT id, user_id, report_date::text AS report_date, status, submitted_at, punctuality, score
          FROM daily_reports
         WHERE user_id = $1 AND report_date = $2`,
       [userId, reportDate],
     );
     return raced.rows[0];
   }
+}
+
+function publicSubmittedAt(value: Date | string | null): string | null {
+  if (!value) return null;
+  if (value instanceof Date) return value.toISOString();
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
+function publicReport(report: ReportRow, habits: unknown[]) {
+  return {
+    reportDate: asDateString(report.report_date),
+    status: report.status,
+    submittedAt: publicSubmittedAt(report.submitted_at),
+    punctuality: report.punctuality,
+    habits,
+  };
+}
+
+function clientReportDate(body: Record<string, unknown>): string | null {
+  const raw = body.reportDate ?? body.report_date ?? body.date;
+  if (typeof raw !== "string" || !CIVIL_DATE_PATTERN.test(raw)) return null;
+  return raw;
 }
 
 function publicEntry(row: EntryRow) {
@@ -144,10 +174,9 @@ export async function registerReports(
     );
     const byHabit = new Map(entries.rows.map((row) => [row.habit_id, row]));
 
-    return {
-      reportDate: asDateString(report.report_date),
-      status: report.status,
-      habits: scheduled.map((habit) => {
+    return publicReport(
+      report,
+      scheduled.map((habit) => {
         const entry = byHabit.get(habit.id);
         return {
           id: habit.id,
@@ -161,7 +190,7 @@ export async function registerReports(
           entry: entry ? publicEntry(entry) : null,
         };
       }),
-    };
+    );
   });
 
   app.put("/api/reports/today/entries/:habitId", async (request, reply) => {
@@ -242,5 +271,83 @@ export async function registerReports(
 
     await pool.query(`UPDATE daily_reports SET updated_at = now() WHERE id = $1`, [report.id]);
     return publicEntry(saved.rows[0]);
+  });
+
+  app.post("/api/reports/today/submit", async (request, reply) => {
+    const member = await requireMember(pool, config, request, reply);
+    if (!member) return;
+
+    const instant = currentInstant(config, request);
+    const reportDate = doualaCivilDate(instant);
+    const weekday = doualaIsoWeekday(instant);
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    const forcedDate = clientReportDate(body);
+    if (forcedDate && forcedDate !== reportDate) {
+      return reply.code(409).send(WRONG_REPORT_DATE);
+    }
+
+    const report = await loadTodayReport(pool, member.id, reportDate);
+    if (!canSubmitReport(report.status)) {
+      return reply.code(409).send(ALREADY_SUBMITTED);
+    }
+
+    const habits = await pool.query<HabitRow>(
+      `SELECT id, user_id, domain, name, type, target_value, unit, target_time,
+              tolerance_minutes, repeat_mode, weekdays, status
+         FROM habits
+        WHERE user_id = $1 AND status = 'active'
+        ORDER BY created_at ASC`,
+      [member.id],
+    );
+    const scheduled = habits.rows.filter((habit) =>
+      habitScheduledOn({ repeatMode: habit.repeat_mode, weekdays: habit.weekdays }, weekday),
+    );
+    const entries = await pool.query<EntryRow>(
+      `SELECT habit_id, quantity_value, time_value, boolean_value, color, points
+         FROM habit_entries
+        WHERE report_id = $1`,
+      [report.id],
+    );
+    const byHabit = new Map(entries.rows.map((row) => [row.habit_id, row]));
+    const points = scheduled.map((habit) => {
+      const entry = byHabit.get(habit.id);
+      return entry ? Number(entry.points) : 0;
+    });
+    const punctuality = punctualityForSubmit(reportDate, instant);
+    const score = reportScore(points, scheduled.length);
+
+    const updated = await pool.query<ReportRow>(
+      `UPDATE daily_reports
+          SET status = 'submitted',
+              submitted_at = $2,
+              punctuality = $3,
+              score = $4,
+              updated_at = now()
+        WHERE id = $1 AND status = 'draft'
+        RETURNING id, user_id, report_date::text AS report_date, status, submitted_at, punctuality, score`,
+      [report.id, instant.toISOString(), punctuality, score],
+    );
+    if (!updated.rows[0]) {
+      return reply.code(409).send(ALREADY_SUBMITTED);
+    }
+
+    await writeAudit(pool, member.id, "report_submit");
+    return publicReport(
+      updated.rows[0],
+      scheduled.map((habit) => {
+        const entry = byHabit.get(habit.id);
+        return {
+          id: habit.id,
+          domain: habit.domain,
+          name: habit.name,
+          type: habit.type,
+          targetValue: habit.target_value === null ? null : Number(habit.target_value),
+          unit: habit.unit,
+          targetTime: habit.target_time,
+          toleranceMinutes: habit.tolerance_minutes,
+          entry: entry ? publicEntry(entry) : null,
+        };
+      }),
+    );
   });
 }

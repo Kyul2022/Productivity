@@ -19,6 +19,7 @@ import {
   registerCoach,
   rejectHabit,
   saveTodayEntry,
+  submitTodayReport,
   validateHabit,
   type GroupMember,
   type Habit,
@@ -318,9 +319,11 @@ function colorLabel(color: "green" | "orange" | "red"): string {
 
 function TodayHabitRow({
   habit,
+  locked,
   onSaved,
 }: {
   habit: TodayHabit;
+  locked: boolean;
   onSaved: (habitId: string, entry: NonNullable<TodayHabit["entry"]>) => void;
 }) {
   const [quantityValue, setQuantityValue] = useState(
@@ -333,6 +336,7 @@ function TodayHabitRow({
   const [pending, setPending] = useState(false);
 
   async function save(payload: { quantityValue?: number; timeValue?: string; booleanValue?: boolean }) {
+    if (locked) return;
     setPending(true);
     setError("");
     try {
@@ -370,7 +374,7 @@ function TodayHabitRow({
             type="text"
             inputMode="decimal"
             value={quantityValue}
-            disabled={pending}
+            disabled={pending || locked}
             onChange={(event) => setQuantityValue(event.target.value)}
             onBlur={() => {
               if (quantityValue.trim() === "") return;
@@ -387,7 +391,7 @@ function TodayHabitRow({
           <input
             type="time"
             value={timeValue}
-            disabled={pending}
+            disabled={pending || locked}
             onChange={(event) => {
               const next = event.target.value;
               setTimeValue(next);
@@ -403,7 +407,7 @@ function TodayHabitRow({
             type="button"
             className={habit.entry?.booleanValue === true ? "chip chip-active" : "chip"}
             aria-label={`Oui : ${habit.name}`}
-            disabled={pending}
+            disabled={pending || locked}
             onClick={() => void save({ booleanValue: true })}
           >
             Oui
@@ -412,7 +416,7 @@ function TodayHabitRow({
             type="button"
             className={habit.entry?.booleanValue === false ? "chip chip-active" : "chip"}
             aria-label={`Non : ${habit.name}`}
-            disabled={pending}
+            disabled={pending || locked}
             onClick={() => void save({ booleanValue: false })}
           >
             Non
@@ -431,6 +435,9 @@ function HomePage({ user }: { user: Me | null }) {
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [today, setToday] = useState<TodayReport | null>(null);
   const [todayError, setTodayError] = useState("");
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const [submitPending, setSubmitPending] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
     if (!user || user.role !== "coach") return;
@@ -489,17 +496,69 @@ function HomePage({ user }: { user: Me | null }) {
         </div>
       ) : (
         <>
-          <p>Notez ce que vous avez fait aujourd'hui. La couleur se calcule toute seule.</p>
+          <p>
+            {today?.status === "submitted" || today?.status === "caught_up"
+              ? "Bilan envoyé. La check-list est figée."
+              : "Notez ce que vous avez fait aujourd'hui. La couleur se calcule toute seule."}
+          </p>
           {todayError ? <p className="form-error">{todayError}</p> : null}
           {!today && !todayError ? <p>Chargement…</p> : null}
           {today && today.habits.length === 0 ? <p>Aucune habitude à saisir aujourd'hui.</p> : null}
           {today && today.habits.length > 0 ? (
             <ul className="today-list">
               {today.habits.map((habit) => (
-                <TodayHabitRow key={`${habit.id}-${habit.entry?.color ?? "empty"}`} habit={habit} onSaved={onSaved} />
+                <TodayHabitRow
+                  key={`${habit.id}-${habit.entry?.color ?? "empty"}-${today.status}`}
+                  habit={habit}
+                  locked={today.status !== "draft"}
+                  onSaved={onSaved}
+                />
               ))}
             </ul>
           ) : null}
+          {today && today.status === "draft" ? (
+            <div className="submit-actions">
+              {confirmSubmit ? (
+                <>
+                  <p>Le bilan sera figé. Vous ne pourrez plus modifier les saisies.</p>
+                  <button
+                    type="button"
+                    className="primary-button"
+                    disabled={submitPending}
+                    onClick={() => {
+                      setSubmitPending(true);
+                      setSubmitError("");
+                      submitTodayReport()
+                        .then((report) => {
+                          setToday(report);
+                          setConfirmSubmit(false);
+                        })
+                        .catch((err) => {
+                          setSubmitError(err instanceof Error ? err.message : "Envoi impossible.");
+                        })
+                        .finally(() => setSubmitPending(false));
+                    }}
+                  >
+                    Confirmer l'envoi
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={submitPending}
+                    onClick={() => setConfirmSubmit(false)}
+                  >
+                    Annuler
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="primary-button" onClick={() => setConfirmSubmit(true)}>
+                  Envoyer le bilan
+                </button>
+              )}
+              {submitError ? <p className="form-error">{submitError}</p> : null}
+            </div>
+          ) : null}
+          {today && today.status !== "draft" ? <p className="submit-done">Bilan envoyé</p> : null}
         </>
       )}
     </section>

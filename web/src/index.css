@@ -514,6 +514,19 @@ p {
   color: #b42318;
 }
 
+.submit-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.submit-done {
+  margin: 16px 0 0;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
 .switch-auth {
   margin: 16px 0 0;
 }

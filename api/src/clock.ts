@@ -41,6 +41,26 @@ export function doualaIsoWeekday(instant: Date): number {
   return day === 0 ? 7 : day;
 }
 
+export function doualaMinutesOfDay(instant: Date): number {
+  const shifted = doualaShift(instant);
+  return shifted.getUTCHours() * 60 + shifted.getUTCMinutes();
+}
+
+export function addCivilDays(civilDate: string, days: number): string {
+  const [year, month, day] = civilDate.split("-").map(Number);
+  const shifted = new Date(Date.UTC(year, month - 1, day + days));
+  const nextYear = shifted.getUTCFullYear();
+  const nextMonth = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const nextDay = String(shifted.getUTCDate()).padStart(2, "0");
+  return `${nextYear}-${nextMonth}-${nextDay}`;
+}
+
+export function isoWeekdayOfCivilDate(civilDate: string): number {
+  const [year, month, day] = civilDate.split("-").map(Number);
+  const utcDay = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return utcDay === 0 ? 7 : utcDay;
+}
+
 export function habitScheduledOn(
   habit: { repeatMode: "daily" | "weekdays"; weekdays: number[] },
   isoWeekday: number,

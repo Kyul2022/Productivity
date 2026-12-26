@@ -7,6 +7,7 @@ US01 Invitation : validée le 26 décembre 2026.
 US03 Proposer des habitudes : validée le 26 décembre 2026.
 US04 Valider les habitudes : validée le 26 décembre 2026.
 US05 Saisie du jour : validée le 26 décembre 2026.
+US06 Envoi du bilan : validée le 26 décembre 2026.
 
 ## US00
 - Branche : `us/US00`
@@ -43,9 +44,15 @@ US05 Saisie du jour : validée le 26 décembre 2026.
 - Le membre saisit la check-list du jour : quantité, heure ou oui/non. La couleur est calculée par le serveur. Le brouillon reste jusqu’à minuit, heure de Douala.
 - Batterie US00 + US02 + US01 + US03 + US04 + US05 : réussie
 
+## US06
+- Branche : `us/US06`
+- Le membre envoie le bilan du jour. L’heure vient du serveur. Un seul bilan par jour. Après envoi, la check-list est figée.
+- Batterie US00 + US02 + US01 + US03 + US04 + US05 + US06 : réussie
+
 ## Notes
 - Un coach par groupe, isolation dès la V1
 - Plusieurs coachs possibles, chacun crée son compte
 - PIN oublié du coach : absent pour l’instant. Proposition acceptée le 26 décembre 2026, pas encore dans le backlog ni développée : code de récupération pour le coach. Pour le membre, le lien créé par le coach est livré dans US01.
 - Prod et pipeline : après fusion sur `main`
-- Prochaine US : US06 Envoi du bilan, après accord
+- Détail du bilan côté membre et coach : à discuter au début de US07
+- Prochaine US : US07 Score et série, après accord

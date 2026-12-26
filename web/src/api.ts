@@ -265,6 +265,8 @@ export type TodayHabit = {
 export type TodayReport = {
   reportDate: string;
   status: "draft" | "submitted" | "caught_up";
+  submittedAt: string | null;
+  punctuality: "on_time" | "late" | "missed" | null;
   habits: TodayHabit[];
 };
 
@@ -286,6 +288,17 @@ export async function saveTodayEntry(
   });
   if (!response.ok) throw await parseError(response);
   return (await response.json()) as TodayEntry;
+}
+
+export async function submitTodayReport(): Promise<TodayReport> {
+  const response = await fetch("/api/reports/today/submit", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as TodayReport;
 }
 
 export async function rejectHabit(habitId: string): Promise<Habit> {

@@ -17,3 +17,4 @@ alwaysApply: true
 - Heures en UTC, règles en Africa/Douala côté serveur. Droits vérifiés par l'API.
 - PIN haché (argon2), essais limités, cookies httpOnly et Secure. Aucun secret dans Git.
 - Aucune fonctionnalité hors backlog sans me demander.
+- US07 : en plus du score sur 100 et de la série, le membre et son coach voient le bilan en détail (habitudes, saisies, couleurs). Un membre ne voit pas le détail d’un autre. Un coach ne voit que son groupe.

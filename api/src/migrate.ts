@@ -32,6 +32,10 @@ export async function migrate(pool: pg.Pool): Promise<void> {
     `INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`,
     ["us05_daily_entries"],
   );
+  await pool.query(
+    `INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`,
+    ["us06_report_submit"],
+  );
 }
 
 export async function resetTestDatabase(pool: pg.Pool, databaseName: string): Promise<void> {
