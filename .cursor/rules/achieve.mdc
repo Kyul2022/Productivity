@@ -1,0 +1,18 @@
+---
+description: Règles du projet Achieve
+alwaysApply: true
+---
+- Au début de chaque discussion : lis PROMPT_CURSOR.md, docs/ (EXPLICATION, BACKLOG, ARCHITECTURE, TESTS, AVANCEMENT) et dis où on en est.
+- Tout sur le VPS, utilisateur kamdem, dans /home/kamdem (projet : ~/achieve). Jamais de sudo ni d'action hors de ce dossier.
+- Le VPS est sous Ubuntu 24.04.
+- Pas de Docker : aucune commande docker. PostgreSQL est géré par moi.
+- Ne touche jamais aux autres projets ou services du VPS.
+- Pas de code avant approbation de l'architecture et des tests.
+- Pendant une US : serveur de dev, pas de build de production.
+- Toute la batterie de tests (non-régression) à chaque US ; aucun résultat annoncé sans exécution.
+- Une US à la fois, dans l'ordre des dépendances. Rien sur main ni en prod sans « US validée ».
+- « US validée » : mets à jour docs/AVANCEMENT.md, commite, fusionne, pousse, suis le pipeline, puis conseille une nouvelle discussion.
+- Interface en français, code en anglais. Mobile d'abord.
+- Heures en UTC, règles en Africa/Douala côté serveur. Droits vérifiés par l'API.
+- PIN haché (argon2), essais limités, cookies httpOnly et Secure. Aucun secret dans Git.
+- Aucune fonctionnalité hors backlog sans me demander.
