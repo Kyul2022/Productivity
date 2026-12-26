@@ -51,7 +51,18 @@ await pool.query(`
   DO $$
   BEGIN
     IF to_regclass('public.users') IS NOT NULL THEN
-      IF to_regclass('public.invitations') IS NOT NULL THEN
+      IF to_regclass('public.habits') IS NOT NULL THEN
+        TRUNCATE TABLE
+          habits,
+          invitations,
+          audit_events,
+          login_attempts,
+          sessions,
+          users,
+          groups,
+          schema_migrations
+        RESTART IDENTITY CASCADE;
+      ELSIF to_regclass('public.invitations') IS NOT NULL THEN
         TRUNCATE TABLE
           invitations,
           audit_events,

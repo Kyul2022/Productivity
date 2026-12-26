@@ -10,6 +10,14 @@ export type FieldErrors = {
   displayName?: string;
   phone?: string;
   pin?: string;
+  domain?: string;
+  name?: string;
+  type?: string;
+  targetValue?: string;
+  unit?: string;
+  targetTime?: string;
+  repeatMode?: string;
+  weekdays?: string;
 };
 
 export class ApiError extends Error {
@@ -63,6 +71,8 @@ export async function logout(): Promise<void> {
   const response = await fetch("/api/auth/logout", {
     method: "POST",
     credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
   });
   if (!response.ok && response.status !== 401) {
     throw await parseError(response);
@@ -89,6 +99,8 @@ export async function createInvitation(): Promise<InvitationLink> {
   const response = await fetch("/api/invitations", {
     method: "POST",
     credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
   });
   if (!response.ok) throw await parseError(response);
   return (await response.json()) as InvitationLink;
@@ -139,7 +151,51 @@ export async function createPinReset(memberId: string): Promise<InvitationLink> 
   const response = await fetch(`/api/members/${encodeURIComponent(memberId)}/pin-reset`, {
     method: "POST",
     credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
   });
   if (!response.ok) throw await parseError(response);
   return (await response.json()) as InvitationLink;
+}
+
+export type Habit = {
+  id: string;
+  domain: string;
+  name: string;
+  type: "quantity" | "time" | "boolean";
+  targetValue: number | null;
+  unit: string | null;
+  targetTime: string | null;
+  repeatMode: "daily" | "weekdays";
+  weekdays: number[];
+  status: "pending" | "active" | "rejected" | "archived";
+};
+
+export type HabitPayload = {
+  domain: string;
+  name: string;
+  type: string;
+  targetValue?: number;
+  unit?: string;
+  targetTime?: string;
+  repeatMode: "daily" | "weekdays";
+  weekdays?: number[];
+};
+
+export async function fetchHabits(): Promise<Habit[]> {
+  const response = await fetch("/api/habits", { credentials: "include" });
+  if (!response.ok) throw await parseError(response);
+  const body = (await response.json()) as { habits: Habit[] };
+  return body.habits;
+}
+
+export async function createHabit(payload: HabitPayload): Promise<Habit> {
+  const response = await fetch("/api/habits", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as Habit;
 }
