@@ -61,3 +61,19 @@ CREATE TABLE IF NOT EXISTS audit_events (
   action TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS invitations (
+  id UUID PRIMARY KEY,
+  group_id UUID NOT NULL REFERENCES groups(id),
+  token_hash TEXT NOT NULL UNIQUE,
+  created_by UUID NOT NULL REFERENCES users(id),
+  target_user_id UUID REFERENCES users(id),
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  used_by UUID REFERENCES users(id),
+  purpose TEXT NOT NULL CHECK (purpose IN ('join', 'pin_reset')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS invitations_group_id_idx
+  ON invitations (group_id);

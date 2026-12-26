@@ -68,3 +68,78 @@ export async function logout(): Promise<void> {
     throw await parseError(response);
   }
 }
+
+export type InvitationLink = {
+  url: string;
+  expiresAt: string;
+};
+
+export type InvitationInfo = {
+  usable: true;
+  purpose: "join" | "pin_reset";
+};
+
+export type GroupMember = {
+  id: string;
+  displayName: string;
+  status: string;
+};
+
+export async function createInvitation(): Promise<InvitationLink> {
+  const response = await fetch("/api/invitations", {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as InvitationLink;
+}
+
+export async function fetchInvitation(token: string): Promise<InvitationInfo> {
+  const response = await fetch(`/api/invitations/${encodeURIComponent(token)}`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as InvitationInfo;
+}
+
+export async function acceptJoinInvitation(
+  token: string,
+  displayName: string,
+  phone: string,
+  pin: string,
+): Promise<Me> {
+  const response = await fetch(`/api/invitations/${encodeURIComponent(token)}/accept`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ displayName, phone, pin }),
+  });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as Me;
+}
+
+export async function acceptPinReset(token: string, pin: string): Promise<void> {
+  const response = await fetch(`/api/invitations/${encodeURIComponent(token)}/accept`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pin }),
+  });
+  if (!response.ok) throw await parseError(response);
+}
+
+export async function fetchMembers(): Promise<GroupMember[]> {
+  const response = await fetch("/api/members", { credentials: "include" });
+  if (!response.ok) throw await parseError(response);
+  const body = (await response.json()) as { members: GroupMember[] };
+  return body.members;
+}
+
+export async function createPinReset(memberId: string): Promise<InvitationLink> {
+  const response = await fetch(`/api/members/${encodeURIComponent(memberId)}/pin-reset`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as InvitationLink;
+}

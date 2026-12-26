@@ -3,6 +3,7 @@
 ## État
 US00 Socle : validée le 26 décembre 2026.
 US02 Compte coach : validée le 26 décembre 2026.
+US01 Invitation : validée le 26 décembre 2026.
 
 ## US00
 - Branche : `us/US00`
@@ -15,9 +16,15 @@ US02 Compte coach : validée le 26 décembre 2026.
 - Connexion, déconnexion, erreurs sous les champs, refus serveur des saisies hors règles.
 - Batterie US00 + US02 : réussie
 
+## US01
+- Branche : `us/US01`
+- Le coach crée un lien d’invitation. Le membre l’ouvre, choisit nom, téléphone et PIN, et rejoint le groupe.
+- Réinitialisation du PIN par le coach : les sessions ouvertes avant le changement sont fermées.
+- Batterie US00 + US02 + US01 : réussie
+
 ## Notes
 - Un coach par groupe, isolation dès la V1
 - Plusieurs coachs possibles, chacun crée son compte
-- PIN oublié : absent pour l’instant. Proposition acceptée le 26 décembre 2026, pas encore dans le backlog ni développée : code de récupération pour le coach ; pour le membre, lien créé par le coach (prévu dans US01).
+- PIN oublié du coach : absent pour l’instant. Proposition acceptée le 26 décembre 2026, pas encore dans le backlog ni développée : code de récupération pour le coach. Pour le membre, le lien créé par le coach est livré dans US01.
 - Prod et pipeline : après fusion sur `main`
-- Prochaine US : US01 Invitation, après accord
+- Prochaine US : US03 Proposer des habitudes, après accord

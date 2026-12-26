@@ -7,6 +7,7 @@ import fastifyStatic from "@fastify/static";
 import type { AppConfig } from "./config.js";
 import { registerAuth } from "./auth.js";
 import { pingDatabase } from "./db.js";
+import { registerInvitations } from "./invitations.js";
 import { migrate } from "./migrate.js";
 import type pg from "pg";
 
@@ -37,6 +38,7 @@ export async function buildApp(config: AppConfig, pool: pg.Pool): Promise<Fastif
 
   await app.register(cookie);
   await registerAuth(app, pool, config);
+  await registerInvitations(app, pool, config);
 
   app.addHook("onRequest", async (request, reply) => {
     reply.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");

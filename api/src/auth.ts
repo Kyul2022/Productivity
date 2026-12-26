@@ -52,7 +52,7 @@ function dummyHash(): Promise<string> {
   return dummyHashPromise;
 }
 
-function publicUser(user: AuthUser) {
+export function publicUser(user: AuthUser) {
   return {
     id: user.id,
     displayName: user.displayName,
@@ -98,7 +98,7 @@ async function recordAttempt(pool: pg.Pool, phone: string, ip: string, success: 
   );
 }
 
-async function writeAudit(pool: pg.Pool, actorId: string | null, action: string): Promise<void> {
+export async function writeAudit(pool: pg.Pool, actorId: string | null, action: string): Promise<void> {
   await pool.query(`INSERT INTO audit_events (id, actor_id, action) VALUES ($1, $2, $3)`, [
     newId(),
     actorId,
@@ -145,7 +145,7 @@ export async function requireUser(
   return user;
 }
 
-async function openSession(
+export async function openSession(
   pool: pg.Pool,
   config: AppConfig,
   reply: FastifyReply,
