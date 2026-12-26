@@ -37,6 +37,65 @@ import {
 } from "./api";
 import { validateHabitFields, type HabitFieldErrors } from "./habitValidation";
 import { validateCoachRegistrationFields, type RegistrationFieldErrors } from "./registerValidation";
+import { isIosDevice, isStandaloneDisplay, type BeforeInstallPromptEvent } from "./installPwa";
+
+function InstallAppOption() {
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installed, setInstalled] = useState(false);
+  const [hint, setHint] = useState("");
+  const ios = isIosDevice();
+
+  useEffect(() => {
+    setInstalled(isStandaloneDisplay());
+
+    function onPrompt(event: Event) {
+      event.preventDefault();
+      setDeferredPrompt(event as BeforeInstallPromptEvent);
+    }
+
+    function onInstalled() {
+      setInstalled(true);
+      setDeferredPrompt(null);
+      setHint("");
+    }
+
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  if (installed) return null;
+
+  async function onInstall() {
+    if (!deferredPrompt) {
+      setHint(
+        ios
+          ? "Sur iPhone : touchez Partager, puis Sur l’écran d’accueil."
+          : "Dans le menu du navigateur, choisissez Installer l’application.",
+      );
+      return;
+    }
+    await deferredPrompt.prompt();
+    const choice = await deferredPrompt.userChoice;
+    setDeferredPrompt(null);
+    if (choice.outcome === "accepted") {
+      setInstalled(true);
+    }
+  }
+
+  return (
+    <div className="install-app">
+      <button type="button" className="secondary-button" onClick={() => void onInstall()}>
+        Installer Achieve
+      </button>
+      {ios ? <p className="install-hint">Sur iPhone : touchez Partager, puis Sur l’écran d’accueil.</p> : null}
+      {hint && !ios ? <p className="install-hint">{hint}</p> : null}
+    </div>
+  );
+}
 
 function Shell({ user, children }: { user: Me | null; children: ReactNode }) {
   return (
@@ -151,6 +210,7 @@ function WelcomePage({ user }: { user: Me | null }) {
       <button type="button" className="primary-button" onClick={() => navigate("/inscription")}>
         Commencer
       </button>
+      <InstallAppOption />
     </section>
   );
 }
@@ -984,6 +1044,7 @@ function ProfilePage({
         ) : null}
       </p>
       {error ? <p className="form-error">{error}</p> : null}
+      <InstallAppOption />
       <button type="button" className="secondary-button" onClick={onLogout} disabled={pending}>
         Déconnexion
       </button>

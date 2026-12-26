@@ -21,14 +21,26 @@ const currentLink = resolve(releasesRoot, "current");
 const unitDir = resolve(homedir(), ".config", "systemd", "user");
 const unitPath = resolve(unitDir, "achieve-prod.service");
 const nodeBin = resolve(homedir(), ".nvm", "versions", "node", "v22.24.0", "bin", "node");
-const healthUrl = "http://127.0.0.1:8081/api/health";
-const homeUrl = "http://127.0.0.1:8081/";
+const healthUrls = ["http://127.0.0.1:8081/api/health", "http://[::1]:8081/api/health"];
+const homeUrls = ["http://127.0.0.1:8081/", "http://[::1]:8081/"];
 
 function run(command, args) {
   const result = spawnSync(command, args, { stdio: "inherit" });
   if (result.status !== 0) {
     throw new Error(`${command} ${args.join(" ")} failed`);
   }
+}
+
+async function fetchFirstOk(urls) {
+  for (const url of urls) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return response;
+    } catch {
+      // Try the next local address.
+    }
+  }
+  return null;
 }
 
 function currentTarget() {
@@ -59,7 +71,7 @@ After=network.target
 Type=simple
 WorkingDirectory=${currentLink}
 Environment=ACHIEVE_ENV=prod
-Environment=HOST=127.0.0.1
+Environment=HOST=0.0.0.0
 Environment=PORT=8081
 ExecStart=${nodeBin} ${currentLink}/node_modules/tsx/dist/cli.mjs api/src/index.ts
 Restart=on-failure
@@ -74,10 +86,10 @@ WantedBy=default.target
 async function waitForHealth() {
   for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
-      const health = await fetch(healthUrl);
-      const home = await fetch(homeUrl);
-      const body = await home.text();
-      if (health.ok && home.ok && body.includes("Achieve")) {
+      const health = await fetchFirstOk(healthUrls);
+      const home = await fetchFirstOk(homeUrls);
+      const body = home ? await home.text() : "";
+      if (health?.ok && home?.ok && body.includes("Achieve")) {
         return;
       }
     } catch {
