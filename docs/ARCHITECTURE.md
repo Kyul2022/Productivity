@@ -212,7 +212,9 @@ Le jeton en clair n’est montré qu’à la création. La base ne garde que le 
 
 ### `habits`
 
-`id`, `user_id`, `domain`, `name`, `type` (`quantity`, `time`, `boolean`), `target_value`, `unit`, `target_time`, `tolerance_minutes`, `status` (`pending`, `active`, `rejected`, `archived`), `created_at`, `validated_at`, `validated_by`.
+`id`, `user_id`, `domain`, `name`, `type` (`quantity`, `time`, `boolean`), `target_value`, `unit`, `target_time`, `tolerance_minutes`, `repeat_mode` (`daily` ou `weekdays`), `weekdays` (jours ISO 1 = lundi … 7 = dimanche), `status` (`pending`, `active`, `rejected`, `archived`), `created_at`, `validated_at`, `validated_by`.
+
+Fréquence : `daily` = tous les jours, `weekdays` = uniquement les jours choisis. Une habitude ne compte que les jours prévus.
 
 ### `daily_reports`
 
@@ -331,6 +333,8 @@ Mobile d’abord. Largeurs de contrôle : 320, 360, 390, 430, 768, 1280, portrai
 | Inscription coach, connexion, déconnexion | US02 |
 | Invitation, choix du PIN | US01 |
 | Proposition d’habitudes | US03 |
+| Profil (déconnexion) | US03 |
+| Navigation connectée : barre du bas en texte seul (Accueil, Habitudes, Profil) | US03 |
 | Validation coach | US04 |
 | Check-list du jour | US05 |
 | Envoi du bilan | US06 |

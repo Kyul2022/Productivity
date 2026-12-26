@@ -92,6 +92,40 @@ describe("U02 integration", () => {
     expect(me.statusCode).toBe(401);
   });
 
+  it("refuses logout when Origin is missing, null or foreign", async () => {
+    const logged = await login(ctx.app, coachA.phone, coachA.pin, TEST_ORIGIN, "203.0.113.31");
+    const cookie = cookieHeader(logged);
+
+    const missing = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/logout",
+      headers: { cookie },
+    });
+    expect(missing.statusCode).toBe(403);
+    expect(missing.json().message).toBe("Requête refusée");
+
+    const nullOrigin = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/logout",
+      headers: { origin: "null", cookie },
+    });
+    expect(nullOrigin.statusCode).toBe(403);
+
+    const foreign = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/logout",
+      headers: { origin: "http://evil.example", cookie },
+    });
+    expect(foreign.statusCode).toBe(403);
+
+    const me = await ctx.app.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: { cookie },
+    });
+    expect(me.statusCode).toBe(200);
+  });
+
   it("U02-I4 uses the same message for a wrong PIN and an unknown number", async () => {
     const wrongPin = await login(ctx.app, coachA.phone, "000000", TEST_ORIGIN, "203.0.113.14");
     const unknown = await login(ctx.app, "699999999", "000000", TEST_ORIGIN, "203.0.113.14");

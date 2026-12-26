@@ -199,6 +199,7 @@ Dépend de : US01.
 |---|---|
 | U03-U1 Types | `quantity`, `time`, `boolean` acceptés. Autre type refusé. |
 | U03-U2 Objectif | Quantité > 0. Heure au format `HH:MM`. |
+| U03-U3 Fréquence | `daily` accepté. `weekdays` exige au moins un jour entre 1 et 7. Aucun jour : refus. |
 
 ### Intégration
 
@@ -206,12 +207,15 @@ Dépend de : US01.
 |---|---|
 | U03-I1 Création | Habitude `pending`, visible par le membre. |
 | U03-I2 Liste | Plusieurs habitudes, domaines distincts. |
+| U03-I3 Jours choisis | Une habitude lun–ven est enregistrée avec ces jours seulement. |
 
 ### E2E
 
 | Cas | Résultat attendu |
 |---|---|
 | U03-E1 Proposition | Le membre crée une habitude de chaque type. La liste affiche « en attente ». |
+| U03-E2 Jours choisis | Le membre crée « laisser les enfants à l’école » en lun–ven. La liste montre ces jours. |
+| U03-E3 Profil | La déconnexion se fait depuis Profil, ouvert par la barre du bas. |
 
 ### Evil
 
@@ -221,6 +225,7 @@ Dépend de : US01.
 | U03-X2 Objectif négatif | 400, rien créé. |
 | U03-X3 Créer pour un autre | `user_id` d’un autre membre ignoré ou 403. L’habitude n’apparaît pas chez l’autre. |
 | U03-X4 Nom trop long ou vide | 400. |
+| U03-X5 Aucun jour | `repeatMode=weekdays` sans jour : 400, rien créé. |
 
 ## 7. US04 Valider les habitudes
 

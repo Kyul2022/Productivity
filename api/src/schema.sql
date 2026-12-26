@@ -77,3 +77,41 @@ CREATE TABLE IF NOT EXISTS invitations (
 
 CREATE INDEX IF NOT EXISTS invitations_group_id_idx
   ON invitations (group_id);
+
+CREATE TABLE IF NOT EXISTS habits (
+  id UUID PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id),
+  domain TEXT NOT NULL,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('quantity', 'time', 'boolean')),
+  target_value NUMERIC,
+  unit TEXT,
+  target_time TEXT,
+  tolerance_minutes INTEGER,
+  repeat_mode TEXT NOT NULL DEFAULT 'daily' CHECK (repeat_mode IN ('daily', 'weekdays')),
+  weekdays SMALLINT[] NOT NULL DEFAULT ARRAY[1, 2, 3, 4, 5, 6, 7]::SMALLINT[],
+  status TEXT NOT NULL CHECK (status IN ('pending', 'active', 'rejected', 'archived')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  validated_at TIMESTAMPTZ,
+  validated_by UUID REFERENCES users(id)
+);
+
+ALTER TABLE habits
+  ADD COLUMN IF NOT EXISTS repeat_mode TEXT NOT NULL DEFAULT 'daily';
+
+ALTER TABLE habits
+  ADD COLUMN IF NOT EXISTS weekdays SMALLINT[] NOT NULL DEFAULT ARRAY[1, 2, 3, 4, 5, 6, 7]::SMALLINT[];
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'habits_repeat_mode_check'
+  ) THEN
+    ALTER TABLE habits
+      ADD CONSTRAINT habits_repeat_mode_check
+      CHECK (repeat_mode IN ('daily', 'weekdays'));
+  END IF;
+END $$;
+
+CREATE INDEX IF NOT EXISTS habits_user_id_idx
+  ON habits (user_id);

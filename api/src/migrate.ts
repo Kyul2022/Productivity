@@ -16,6 +16,14 @@ export async function migrate(pool: pg.Pool): Promise<void> {
     `INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`,
     ["us01_invitations"],
   );
+  await pool.query(
+    `INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`,
+    ["us03_habits"],
+  );
+  await pool.query(
+    `INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`,
+    ["us03_habit_schedule"],
+  );
 }
 
 export async function resetTestDatabase(pool: pg.Pool, databaseName: string): Promise<void> {
@@ -23,36 +31,27 @@ export async function resetTestDatabase(pool: pg.Pool, databaseName: string): Pr
     throw new Error("Refusing to reset a non-test database");
   }
 
-  const existing = await pool.query<{ users: string | null; invitations: string | null }>(
-    `SELECT to_regclass('public.users') AS users, to_regclass('public.invitations') AS invitations`,
+  const existing = await pool.query<{
+    users: string | null;
+    invitations: string | null;
+    habits: string | null;
+  }>(
+    `SELECT
+        to_regclass('public.users') AS users,
+        to_regclass('public.invitations') AS invitations,
+        to_regclass('public.habits') AS habits`,
   );
   if (!existing.rows[0]?.users) {
     return;
   }
 
+  const tables = ["audit_events", "login_attempts", "sessions", "users", "groups", "schema_migrations"];
+  if (existing.rows[0].habits) {
+    tables.unshift("habits");
+  }
   if (existing.rows[0].invitations) {
-    await pool.query(`
-      TRUNCATE TABLE
-        invitations,
-        audit_events,
-        login_attempts,
-        sessions,
-        users,
-        groups,
-        schema_migrations
-      RESTART IDENTITY CASCADE
-    `);
-    return;
+    tables.unshift("invitations");
   }
 
-  await pool.query(`
-    TRUNCATE TABLE
-      audit_events,
-      login_attempts,
-      sessions,
-      users,
-      groups,
-      schema_migrations
-    RESTART IDENTITY CASCADE
-  `);
+  await pool.query(`TRUNCATE TABLE ${tables.join(", ")} RESTART IDENTITY CASCADE`);
 }

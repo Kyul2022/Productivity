@@ -1,11 +1,13 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   acceptJoinInvitation,
   acceptPinReset,
   ApiError,
+  createHabit,
   createInvitation,
   createPinReset,
+  fetchHabits,
   fetchInvitation,
   fetchMe,
   fetchMembers,
@@ -13,17 +15,34 @@ import {
   logout,
   registerCoach,
   type GroupMember,
+  type Habit,
   type Me,
 } from "./api";
+import { validateHabitFields, type HabitFieldErrors } from "./habitValidation";
 import { validateCoachRegistrationFields, type RegistrationFieldErrors } from "./registerValidation";
 
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ user, children }: { user: Me | null; children: ReactNode }) {
   return (
-    <div className="app-shell">
+    <div className={user ? "app-shell app-shell-tabs" : "app-shell"}>
       <header className="app-header">
         <img className="brand-logo" src="/achieve-logo.svg" alt="Achieve" />
       </header>
       <main className="app-main">{children}</main>
+      {user ? (
+        <nav className="app-tabbar" aria-label="Sections">
+          <NavLink className={({ isActive }) => (isActive ? "app-tab app-tab-active" : "app-tab")} to="/accueil">
+            Accueil
+          </NavLink>
+          {user.role === "member" ? (
+            <NavLink className={({ isActive }) => (isActive ? "app-tab app-tab-active" : "app-tab")} to="/habitudes">
+              Habitudes
+            </NavLink>
+          ) : null}
+          <NavLink className={({ isActive }) => (isActive ? "app-tab app-tab-active" : "app-tab")} to="/profil">
+            Profil
+          </NavLink>
+        </nav>
+      ) : null}
     </div>
   );
 }
@@ -275,14 +294,7 @@ function InviteLinkCard({ url, label }: { url: string; label: string }) {
   );
 }
 
-function HomePage({
-  user,
-  onLoggedOut,
-}: {
-  user: Me | null;
-  onLoggedOut: () => void;
-}) {
-  const navigate = useNavigate();
+function HomePage({ user }: { user: Me | null }) {
   const [pending, setPending] = useState(false);
   const [inviteUrl, setInviteUrl] = useState("");
   const [resetUrl, setResetUrl] = useState("");
@@ -298,17 +310,6 @@ function HomePage({
 
   if (!user) {
     return <Navigate to="/connexion" replace />;
-  }
-
-  async function onLogout() {
-    setPending(true);
-    try {
-      await logout();
-      onLoggedOut();
-      navigate("/connexion");
-    } finally {
-      setPending(false);
-    }
   }
 
   async function onInvite() {
@@ -344,8 +345,11 @@ function HomePage({
       <p>
         {user.role === "coach"
           ? "Invitez un membre de votre groupe, ou réinitialisez son PIN."
-          : "Votre espace membre sera disponible après validation des habitudes."}
+          : "Proposez vos habitudes. Elles restent en attente jusqu'à validation par le coach."}
       </p>
+      {user.role === "member" ? (
+        <p>Ouvrez Habitudes pour proposer ce que vous voulez suivre.</p>
+      ) : null}
       {user.role === "coach" ? (
         <div className="home-actions">
           <button type="button" className="primary-button" onClick={onInvite} disabled={pending}>
@@ -375,9 +379,355 @@ function HomePage({
           {error ? <p className="form-error">{error}</p> : null}
         </div>
       ) : null}
+    </section>
+  );
+}
+
+function ProfilePage({
+  user,
+  onLoggedOut,
+}: {
+  user: Me | null;
+  onLoggedOut: () => void;
+}) {
+  const navigate = useNavigate();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  if (!user) {
+    return <Navigate to="/connexion" replace />;
+  }
+
+  async function onLogout() {
+    setPending(true);
+    setError("");
+    try {
+      await logout();
+      onLoggedOut();
+      navigate("/connexion");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Déconnexion impossible.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="hero-card">
+      <h1>Profil</h1>
+      <p>
+        {user.displayName}
+        <br />
+        {user.role === "coach" ? "Coach du groupe" : "Membre du groupe"}
+      </p>
+      {error ? <p className="form-error">{error}</p> : null}
       <button type="button" className="secondary-button" onClick={onLogout} disabled={pending}>
         Déconnexion
       </button>
+    </section>
+  );
+}
+
+function statusLabel(status: Habit["status"]): string {
+  if (status === "pending") return "en attente";
+  if (status === "active") return "active";
+  if (status === "rejected") return "refusée";
+  return "archivée";
+}
+
+function habitSummary(habit: Habit): string {
+  if (habit.type === "quantity") {
+    return `${habit.targetValue ?? ""} ${habit.unit ?? ""}`.trim();
+  }
+  if (habit.type === "time") {
+    return habit.targetTime ?? "";
+  }
+  return "Oui / non";
+}
+
+const DOMAIN_CHOICES = ["Santé", "Famille", "Sport", "Travail", "Foi", "Autre"];
+const WEEKDAY_CHOICES = [
+  { id: 1, short: "Lun", label: "Lundi" },
+  { id: 2, short: "Mar", label: "Mardi" },
+  { id: 3, short: "Mer", label: "Mercredi" },
+  { id: 4, short: "Jeu", label: "Jeudi" },
+  { id: 5, short: "Ven", label: "Vendredi" },
+  { id: 6, short: "Sam", label: "Samedi" },
+  { id: 7, short: "Dim", label: "Dimanche" },
+];
+
+function scheduleLabel(habit: Habit): string {
+  if (habit.repeatMode === "daily") return "Tous les jours";
+  return WEEKDAY_CHOICES.filter((day) => habit.weekdays.includes(day.id))
+    .map((day) => day.short)
+    .join(" ");
+}
+
+function HabitsPage({ user }: { user: Me | null }) {
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [domainChoice, setDomainChoice] = useState("Santé");
+  const [customDomain, setCustomDomain] = useState("");
+  const [name, setName] = useState("");
+  const [type, setType] = useState("quantity");
+  const [targetValue, setTargetValue] = useState("");
+  const [unit, setUnit] = useState("");
+  const [targetTime, setTargetTime] = useState("");
+  const [repeatMode, setRepeatMode] = useState<"daily" | "weekdays">("daily");
+  const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
+  const [fieldErrors, setFieldErrors] = useState<HabitFieldErrors>({});
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  const domain = domainChoice === "Autre" ? customDomain : domainChoice;
+
+  useEffect(() => {
+    if (!user || user.role !== "member") return;
+    fetchHabits()
+      .then(setHabits)
+      .catch(() => setHabits([]));
+  }, [user]);
+
+  if (!user) {
+    return <Navigate to="/connexion" replace />;
+  }
+  if (user.role !== "member") {
+    return <Navigate to="/accueil" replace />;
+  }
+
+  function toggleWeekday(day: number) {
+    setWeekdays((current) =>
+      current.includes(day) ? current.filter((item) => item !== day) : [...current, day].sort((a, b) => a - b),
+    );
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const localErrors = validateHabitFields({
+      domain,
+      name,
+      type,
+      targetValue,
+      unit,
+      targetTime,
+      repeatMode,
+      weekdays,
+    });
+    setFieldErrors(localErrors);
+    setError("");
+    if (Object.keys(localErrors).length > 0) {
+      return;
+    }
+
+    setPending(true);
+    try {
+      const payload = {
+        domain,
+        name,
+        type,
+        repeatMode,
+        weekdays: repeatMode === "weekdays" ? weekdays : undefined,
+        ...(type === "quantity"
+          ? { targetValue: Number(targetValue.trim().replace(",", ".")), unit }
+          : {}),
+        ...(type === "time" ? { targetTime } : {}),
+      };
+      const created = await createHabit(payload);
+      setHabits((current) => [...current, created]);
+      setName("");
+      setTargetValue("");
+      setUnit("");
+      setTargetTime("");
+      setCustomDomain("");
+    } catch (err) {
+      if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
+        setFieldErrors(err.fields);
+      } else {
+        setError(err instanceof Error ? err.message : "Habitude impossible.");
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="hero-card">
+      <h1>Mes habitudes</h1>
+      <p>Dites ce que vous voulez suivre. Exemple : boire 1 litre d'eau, ou laisser les enfants à l'école.</p>
+      <form className="stack-form" onSubmit={onSubmit} noValidate>
+        <label className="field">
+          Que voulez-vous suivre ?
+          <input
+            type="text"
+            name="name"
+            placeholder="Ex. Boire de l'eau"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            aria-invalid={fieldErrors.name ? true : undefined}
+          />
+          {fieldErrors.name ? <span className="field-error">{fieldErrors.name}</span> : null}
+        </label>
+
+        <fieldset className="choice-block">
+          <legend>Domaine</legend>
+          <div className="chip-row">
+            {DOMAIN_CHOICES.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                className={domainChoice === choice ? "chip chip-active" : "chip"}
+                onClick={() => setDomainChoice(choice)}
+              >
+                {choice}
+              </button>
+            ))}
+          </div>
+          {domainChoice === "Autre" ? (
+            <label className="field">
+              Autre domaine
+              <input
+                type="text"
+                name="domain"
+                value={customDomain}
+                onChange={(event) => setCustomDomain(event.target.value)}
+              />
+            </label>
+          ) : null}
+          {fieldErrors.domain ? <span className="field-error">{fieldErrors.domain}</span> : null}
+        </fieldset>
+
+        <fieldset className="choice-block">
+          <legend>Comment le mesurer ?</legend>
+          <div className="measure-grid">
+            <button
+              type="button"
+              className={type === "quantity" ? "measure-card measure-card-active" : "measure-card"}
+              onClick={() => setType("quantity")}
+            >
+              <strong>Une quantité</strong>
+              <span>Ex. 1 litre d'eau</span>
+            </button>
+            <button
+              type="button"
+              className={type === "time" ? "measure-card measure-card-active" : "measure-card"}
+              onClick={() => setType("time")}
+            >
+              <strong>Une heure</strong>
+              <span>Ex. se coucher à 23:00</span>
+            </button>
+            <button
+              type="button"
+              className={type === "boolean" ? "measure-card measure-card-active" : "measure-card"}
+              onClick={() => setType("boolean")}
+            >
+              <strong>Oui ou non</strong>
+              <span>Ex. laisser les enfants à l'école</span>
+            </button>
+          </div>
+        </fieldset>
+
+        {type === "quantity" ? (
+          <>
+            <label className="field">
+              Combien ?
+              <input
+                type="text"
+                name="targetValue"
+                inputMode="decimal"
+                placeholder="Ex. 1"
+                value={targetValue}
+                onChange={(event) => setTargetValue(event.target.value)}
+                aria-invalid={fieldErrors.targetValue ? true : undefined}
+              />
+              {fieldErrors.targetValue ? <span className="field-error">{fieldErrors.targetValue}</span> : null}
+            </label>
+            <label className="field">
+              Unité
+              <input
+                type="text"
+                name="unit"
+                placeholder="Ex. litre"
+                value={unit}
+                onChange={(event) => setUnit(event.target.value)}
+                aria-invalid={fieldErrors.unit ? true : undefined}
+              />
+              {fieldErrors.unit ? <span className="field-error">{fieldErrors.unit}</span> : null}
+            </label>
+          </>
+        ) : null}
+        {type === "time" ? (
+          <label className="field">
+            Heure visée
+            <input
+              type="time"
+              name="targetTime"
+              value={targetTime}
+              onChange={(event) => setTargetTime(event.target.value)}
+              aria-invalid={fieldErrors.targetTime ? true : undefined}
+            />
+            {fieldErrors.targetTime ? <span className="field-error">{fieldErrors.targetTime}</span> : null}
+          </label>
+        ) : null}
+
+        <fieldset className="choice-block">
+          <legend>À quelle fréquence ?</legend>
+          <div className="chip-row">
+            <button
+              type="button"
+              className={repeatMode === "daily" ? "chip chip-active" : "chip"}
+              onClick={() => setRepeatMode("daily")}
+            >
+              Tous les jours
+            </button>
+            <button
+              type="button"
+              className={repeatMode === "weekdays" ? "chip chip-active" : "chip"}
+              onClick={() => setRepeatMode("weekdays")}
+            >
+              Certains jours
+            </button>
+          </div>
+          {repeatMode === "weekdays" ? (
+            <div className="day-row">
+              {WEEKDAY_CHOICES.map((day) => (
+                <button
+                  key={day.id}
+                  type="button"
+                  className={weekdays.includes(day.id) ? "day-chip day-chip-active" : "day-chip"}
+                  aria-pressed={weekdays.includes(day.id)}
+                  aria-label={day.label}
+                  onClick={() => toggleWeekday(day.id)}
+                >
+                  {day.short}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {fieldErrors.weekdays ? <span className="field-error">{fieldErrors.weekdays}</span> : null}
+        </fieldset>
+
+        {error ? <p className="form-error">{error}</p> : null}
+        <button type="submit" className="primary-button" disabled={pending}>
+          Proposer au coach
+        </button>
+      </form>
+      {habits.length > 0 ? (
+        <ul className="habit-list">
+          {habits.map((habit) => (
+            <li className="habit-row" key={habit.id}>
+              <p className="habit-domain">{habit.domain}</p>
+              <p className="habit-name">{habit.name}</p>
+              <p className="habit-meta">
+                {habitSummary(habit)} · {scheduleLabel(habit)} · {statusLabel(habit.status)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Aucune habitude pour l'instant.</p>
+      )}
+      <p className="switch-auth">
+        <Link to="/accueil">Retour à l'accueil</Link>
+      </p>
     </section>
   );
 }
@@ -524,14 +874,26 @@ function InvitationPage({
 export function App() {
   const [user, setUser] = useState<Me | null>(null);
   const [ready, setReady] = useState(false);
+  const sessionEpoch = useRef(0);
+
+  function handleLoggedIn(me: Me) {
+    sessionEpoch.current += 1;
+    setUser(me);
+  }
+
+  function handleLoggedOut() {
+    sessionEpoch.current += 1;
+    setUser(null);
+  }
 
   useEffect(() => {
     let cancelled = false;
 
     async function refreshSession() {
+      const epoch = sessionEpoch.current;
       try {
         const me = await fetchMe();
-        if (!cancelled) setUser(me);
+        if (!cancelled && epoch === sessionEpoch.current) setUser(me);
       } catch {
         // Keep the current session on a transient network error.
       }
@@ -563,7 +925,7 @@ export function App() {
 
   if (!ready) {
     return (
-      <Shell>
+      <Shell user={user}>
         <section className="hero-card">
           <p>Chargement…</p>
         </section>
@@ -572,15 +934,17 @@ export function App() {
   }
 
   return (
-    <Shell>
+    <Shell user={user}>
       <Routes>
         <Route path="/" element={<WelcomePage user={user} />} />
-        <Route path="/inscription" element={<RegisterPage user={user} onLoggedIn={setUser} />} />
-        <Route path="/connexion" element={<LoginPage user={user} onLoggedIn={setUser} />} />
-        <Route path="/accueil" element={<HomePage user={user} onLoggedOut={() => setUser(null)} />} />
+        <Route path="/inscription" element={<RegisterPage user={user} onLoggedIn={handleLoggedIn} />} />
+        <Route path="/connexion" element={<LoginPage user={user} onLoggedIn={handleLoggedIn} />} />
+        <Route path="/accueil" element={<HomePage user={user} />} />
+        <Route path="/habitudes" element={<HabitsPage user={user} />} />
+        <Route path="/profil" element={<ProfilePage user={user} onLoggedOut={handleLoggedOut} />} />
         <Route
           path="/invitation/:token"
-          element={<InvitationPage onLoggedIn={setUser} onLoggedOut={() => setUser(null)} />}
+          element={<InvitationPage onLoggedIn={handleLoggedIn} onLoggedOut={handleLoggedOut} />}
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
