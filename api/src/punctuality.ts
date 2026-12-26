@@ -40,3 +40,20 @@ export function reportScore(points: number[], habitCount: number): number {
   const total = points.reduce((sum, value) => sum + value, 0);
   return Math.round((total / habitCount) * 100);
 }
+
+export function trackerPunctuality(
+  reportDate: string,
+  now: Date,
+  submittedAt: Date | null,
+): Punctuality | null {
+  if (submittedAt) {
+    return punctualityForSubmit(reportDate, submittedAt);
+  }
+
+  const today = doualaCivilDate(now);
+  if (reportDate > today) return null;
+
+  const ifSentNow = punctualityForSubmit(reportDate, now);
+  if (ifSentNow === "on_time") return null;
+  return ifSentNow;
+}
